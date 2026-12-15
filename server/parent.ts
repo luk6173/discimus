@@ -156,7 +156,7 @@ export function registerParent(app: FastifyInstance, userExists: (id: number) =>
     const goal = Math.round(Number(b?.goal));
     const isParent = !!(db.prepare(`SELECT is_parent FROM users WHERE id = ?`).get(id) as { is_parent: number } | undefined)?.is_parent;
     if (isParent) return reply.code(400).send({ error: "Für Elternprofile gibt es kein Wochenziel." });
-    if (!userExists(id) || !Number.isFinite(goal) || goal < 0 || goal > 5000) return reply.code(400).send({ error: "Ungültiges Ziel (0 bis 5000 XP)." });
+    if (!userExists(id) || !Number.isFinite(goal) || goal < 0 || goal > 20000) return reply.code(400).send({ error: "Ungültiges Ziel (0 bis 20000 XP)." });
     setSetting(`goal_${id}`, String(goal));
     return { ok: true };
   });

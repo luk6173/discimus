@@ -32,7 +32,7 @@ export function ParentGate({ children, inline }: { children: ReactNode; inline?:
 }
 
 const fmtWeek = (iso: string) => `${iso.slice(8)}.${iso.slice(5, 7)}.`;
-const PRESETS = [0, 100, 200, 300, 500];
+const PRESETS = [0, 500, 1000, 1500, 2000, 2500, 3000];
 
 type Ov = Awaited<ReturnType<typeof api.parentOverview>>;
 
@@ -48,7 +48,7 @@ export function Parent() {
   }, []);
 
   async function setGoal(userId: number, goal: number) {
-    await api.setGoal(userId, Math.max(0, Math.min(5000, goal)));
+    await api.setGoal(userId, Math.max(0, Math.min(20000, goal)));
     load();
   }
 
@@ -88,7 +88,7 @@ export function Parent() {
               {PRESETS.map((g) => (
                 <button key={g} className={"chip pick" + (u.goal === g ? " on" : "")} onClick={() => setGoal(u.id, g)}>{g === 0 ? "kein Ziel" : g}</button>
               ))}
-              <input className="goal-input" type="number" min={0} max={5000} step={10} placeholder="eigenes" defaultValue={PRESETS.includes(u.goal) ? "" : u.goal}
+              <input className="goal-input" type="number" min={0} max={20000} step={50} placeholder="eigenes" defaultValue={PRESETS.includes(u.goal) ? "" : u.goal}
                 onBlur={(e) => e.target.value !== "" && setGoal(u.id, Number(e.target.value))} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
             </div>
 
