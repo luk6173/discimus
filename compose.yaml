@@ -1,0 +1,30 @@
+name: discimus
+
+services:
+  discimus:
+    build: .
+    image: discimus:local
+    pull_policy: never
+    ports:
+      - "127.0.0.1:${HOST_PORT:-3000}:3000"
+    env_file:
+      - .env
+    environment:
+      PORT: "3000"
+      NODE_ENV: "production"
+      DATA_DIR: "/data"
+      TZ: "Europe/Zurich"
+    volumes:
+      - data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: "no"
+
+volumes:
+  data:
+    # Daten (Datenbank, Sprach-Cache). Bestehende Installation: DATA_VOLUME=adjuvo-data in .env setzen.
+    name: ${DATA_VOLUME:-discimus-data}

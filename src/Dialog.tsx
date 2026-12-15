@@ -1,0 +1,68 @@
+import { useEffect, useRef, useState } from "react";
+import { Ic } from "./icons";
+
+type Opts = { title: string; message?: string; confirmLabel?: string; cancelLabel?: string; danger?: boolean; input?: { value: string; placeholder?: string } };
+type Pending = Opts & { resolve: (v: string | boolean | null) => void };
+
+let open: ((p: Pending) => void) | null = null;
+
+/** Eigene Popups statt Browser-Dialogen: `await confirmDialog({...})` → true/false, `await promptDialog({...})` → Text oder null. */
+export const confirmDialog = (o: Omit<Opts, "input">) => new Promise<boolean>((resolve) => open?.({ ...o, resolve: (v) => resolve(v === true) }) ?? resolve(false));
+export const promptDialog = (o: Omit<Opts, "input"> & { value?: string; placeholder?: string }) =>
+  new Promise<string | null>((resolve) =>
+    open?.({ ...o, input: { value: o.value ?? "", placeholder: o.placeholder }, resolve: (v) => resolve(typeof v === "string" ? v : null) }) ?? resolve(null),
+  );
+
+/** Einmal in der App einbinden. */
+export function DialogHost() {
+  const [p, setP] = useState<Pending | null>(null);
+  const [text, setText] = useState("");
+  const field = useRef<HTMLInputElement>(null);
+  const okBtn = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    open = (x) => {
+      setText(x.input?.value ?? "");
+      setP(x);
+    };
+    return () => {
+      open = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!p) return;
+    (p.input ? field.current : okBtn.current)?.focus();
+    if (p.input) field.current?.select();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close(p.input ? null : false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [p]); // eslint-disable-line
+
+  function close(v: string | boolean | null) {
+    p?.resolve(v);
+    setP(null);
+  }
+
+  if (!p) return null;
+  const submit = () => (p.input ? text.trim() && close(text.trim()) : close(true));
+
+  return (
+    <div className="dlg-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close(p.input ? null : false)}>
+      <form className="dlg" role="dialog" aria-modal="true" aria-label={p.title} onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <span className={"tile big" + (p.danger ? " danger" : "")} style={{ ["--c" as string]: p.danger ? "#e0425f" : "#ef5a33" }}>
+          <Ic name={p.danger ? "trash" : p.input ? "pencil" : "sparkles"} size={30} />
+        </span>
+        <h2>{p.title}</h2>
+        {p.message && <p className="muted">{p.message}</p>}
+        {p.input && <input ref={field} value={text} onChange={(e) => setText(e.target.value)} placeholder={p.input.placeholder} maxLength={120} />}
+        <div className="row gap center">
+          <button type="button" className="btn" onClick={() => close(p.input ? null : false)}>{p.cancelLabel ?? "Abbrechen"}</button>
+          <button ref={okBtn} type="submit" className={"btn " + (p.danger ? "danger-solid" : "primary")} disabled={!!p.input && !text.trim()}>
+            {p.confirmLabel ?? (p.input ? "Speichern" : "OK")}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

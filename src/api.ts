@@ -1,0 +1,112 @@
+import type { Card, Draft, GrammarItem, Overview, UnitDetail } from "../shared/types";
+
+export type Settings = {
+  voice: string;
+  current: Record<string, string>;
+  slow: boolean;
+  samples: Record<string, string>;
+  ttsPending: number;
+  enabled: string[];
+  books: Record<string, string>;
+  voices: { id: string; label: string; desc: string; country: "gb" | "us" | "sct" | "de" | "fr" | "it"; lang: "en" | "de" | "fr" | "it"; available: boolean }[];
+};
+
+export type User = { id: number; name: string; color: string };
+
+/** Aktives Profil dieses Geräts (kein Login: nur eine Auswahl, im Browser gemerkt). */
+export const userStore = {
+  get: (): number | null => {
+    const v = Number(localStorage.getItem("adjuvo.user"));
+    return Number.isInteger(v) && v > 0 ? v : null;
+  },
+  set: (id: number) => localStorage.setItem("adjuvo.user", String(id)),
+};
+
+async function req<T>(url: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  const uid = userStore.get();
+  if (uid) headers.set("x-user", String(uid));
+  const res = await fetch(url, { ...init, headers });
+  if (!res.ok) {
+    let msg = `Fehler ${res.status}`;
+    try {
+      const j = await res.json();
+      if (j?.error) msg = j.error;
+    } catch {}
+    throw new Error(msg);
+  }
+  return res.json() as Promise<T>;
+}
+
+const json = (body: unknown): RequestInit => ({
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+export const api = {
+  overview: (s: string) => req<Overview>(`/api/subjects/${s}/overview`),
+  analyze: (s: string, files: Blob[]) => {
+    const fd = new FormData();
+    files.forEach((f, i) => fd.append("images", f, `page-${i + 1}.jpg`));
+    return req<Draft>(`/api/subjects/${s}/analyze`, { method: "POST", body: fd });
+  },
+  createUnit: (s: string, b: { title: string; startDate: string | null; dueDate: string | null }) => req<{ id: number }>(`/api/subjects/${s}/units`, json(b)),
+  renameUnit: (id: number, title: string) => req<{ title: string }>(`/api/units/${id}/title`, { ...json({ title }), method: "PUT" }),
+  match: (s: string, draft: Draft, targetId: number) =>
+    req<{ hint: null | { type: "other" | "duplicate"; unitId?: number; title?: string; overlap: number } }>(`/api/subjects/${s}/match`, json({ draft, targetId })),
+  unit: (id: number) => req<UnitDetail>(`/api/units/${id}`),
+  setSchedule: (id: number, s: { startDate: string | null; dueDate: string | null }) =>
+    req<{ startDate: string | null; dueDate: string | null }>(`/api/units/${id}/schedule`, { ...json(s), method: "PUT" }),
+  appendUnit: (id: number, draft: Draft) =>
+    req<{ id: number; added: { vocab: number; grammar: number; texts: number; exercises: number }; skipped: number }>(`/api/units/${id}/append`, json(draft)),
+  deleteUnit: (id: number) => req<{ ok: true }>(`/api/units/${id}`, { method: "DELETE" }),
+  cards: (s: string, q: { unit?: number; scope?: "due" | "weak" }) => {
+    const p = new URLSearchParams();
+    if (q.unit) p.set("unit", String(q.unit));
+    if (q.scope) p.set("scope", q.scope);
+    return req<Card[]>(`/api/subjects/${s}/cards?${p}`);
+  },
+  grammar: (s: string, q: { unit?: number; topic?: string }) => {
+    const p = new URLSearchParams();
+    if (q.unit) p.set("unit", String(q.unit));
+    if (q.topic) p.set("topic", q.topic);
+    return req<GrammarItem[]>(`/api/subjects/${s}/grammar?${p}`);
+  },
+  grammarReview: (id: number, correct: boolean) => req<{ xp: number }>(`/api/grammar/${id}/review`, json({ correct })),
+  grammarGenerate: (unitId: number) => req<{ ok: true }>(`/api/units/${unitId}/grammar/generate`, { method: "POST" }),
+  resetXp: () => req<{ ok: true }>(`/api/settings/reset-xp`, { method: "POST" }),
+  users: () => req<User[]>(`/api/users`),
+  addUser: (name: string) => req<User>(`/api/users`, json({ name })),
+  renameUser: (id: number, name: string) => req<{ ok: true }>(`/api/users/${id}`, { ...json({ name }), method: "PUT" }),
+  deleteUser: (id: number) => req<{ ok: true }>(`/api/users/${id}`, { method: "DELETE" }),
+  settings: () => req<Settings>(`/api/settings`),
+  saveSettings: (b: { voice?: string; slow?: boolean; subjects?: string[]; books?: Record<string, string> }) => req<{ voice: string; slow: boolean; enabled: string[] }>(`/api/settings`, { ...json(b), method: "PUT" }),
+  pair: (s: string) => req<{ token: string; expires: number; base: string | null }>(`/api/subjects/${s}/pair`, { method: "POST" }),
+  pairInfo: (t: string) => req<{ subject: string; expires: number; count: number }>(`/api/pair/${t}`),
+  pairPhotos: (t: string) => req<{ id: number }[]>(`/api/pair/${t}/photos`),
+  pairPhoto: async (t: string, id: number) => (await fetch(`/api/pair/${t}/photos/${id}`)).blob(),
+  pairUpload: (t: string, blob: Blob) => {
+    const fd = new FormData();
+    fd.append("images", blob, "photo.jpg");
+    return req<{ count: number }>(`/api/pair/${t}/photos`, { method: "POST", body: fd });
+  },
+  pairClose: (t: string) => req<{ ok: true }>(`/api/pair/${t}`, { method: "DELETE" }).catch(() => {}),
+  review: (id: number, correct: boolean) => req<{ xp: number }>(`/api/cards/${id}/review`, json({ correct })),
+  session: (s: string, b: { mode: string; unitId?: number | null; total: number; correct: number; xp: number }) =>
+    req<{ bonus: number }>(`/api/subjects/${s}/sessions`, json(b)),
+};
+
+/** Foto verkleinern (max. 1600 px) und als JPEG komprimieren – spart Upload und Tokens. */
+export async function shrinkImage(file: Blob, max = 1600, quality = 0.82): Promise<Blob> {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  bmp.close();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Bild konnte nicht verarbeitet werden"))), "image/jpeg", quality),
+  );
+}
