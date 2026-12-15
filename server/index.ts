@@ -10,6 +10,7 @@ import { analyzeImages, normalizeDraft } from "./analyze";
 import { queueGrammar, resumeGrammar } from "./grammar";
 import { synthesize, prewarmAll, restartPrewarm, purgeOrphans, ttsPending, setVoice, VOICES, SAMPLES, isVoice, voiceAvailable, currentVoice, currentSlow } from "./tts";
 import { weekendPause } from "./progress";
+import { registerParent } from "./parent";
 import { SUBJECT_LIST, DEFAULT_ENABLED, subjectOrDefault as subjectConfigFor } from "../shared/subjects";
 import type { Card, Draft, GrammarItem, Overview, UnitDetail } from "../shared/types";
 
@@ -32,6 +33,7 @@ const INTERVALS = [0, 1, 2, 4, 8, 16];
 const MIMES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 const app = Fastify({ logger: true, bodyLimit: 5 * 1024 * 1024 });
+
 await app.register(multipart, { limits: { fileSize: 12 * 1024 * 1024, files: 8 } });
 
 const analysesToday = () =>
@@ -92,6 +94,8 @@ function todayPlan(uid: number, subject: string) {
 }
 
 app.get("/health", async () => ({ ok: true }));
+
+registerParent(app, userExists); // Eltern-PIN, Wochenziel
 
 const COLORS = ["#ef5a33", "#14a394", "#8b6cf0", "#4f9dff", "#e0a100", "#d9488f"];
 

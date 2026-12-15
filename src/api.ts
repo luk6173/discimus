@@ -1,3 +1,4 @@
+import { promptDialog } from "./Dialog";
 import type { Card, Draft, GrammarItem, Overview, Stats, StreakEvent, UnitDetail } from "../shared/types";
 
 export type Settings = {
@@ -23,12 +24,50 @@ export const userStore = {
   set: (id: number) => localStorage.setItem("adjuvo.user", String(id)),
 };
 
+/** Entsperr-Token der Eltern-PIN (gilt serverseitig 15 Minuten ab letzter Benutzung). */
+export const parentStore = {
+  get: () => localStorage.getItem("adjuvo.parent"),
+  set: (t: string) => localStorage.setItem("adjuvo.parent", t),
+  clear: () => localStorage.removeItem("adjuvo.parent"),
+};
+const parentChanged = () => window.dispatchEvent(new Event("adjuvo:parent"));
+
+/** Prüft die PIN auf dem Server und merkt sich den Token. Wirft bei falscher PIN. */
+export async function unlockWith(pin: string): Promise<void> {
+  const res = await fetch("/api/parent/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin }) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j?.error ?? `Fehler ${res.status}`);
+  parentStore.set(j.token);
+  parentChanged();
+}
+
+let asking: Promise<boolean> | null = null;
+/** PIN-Popup (wiederholt sich bei falscher PIN). true = entsperrt, false = abgebrochen. */
+export function askParentPin(): Promise<boolean> {
+  asking ??= (async () => {
+    let msg = "Diese Aktion ist nur für Eltern. Bitte gib die PIN ein.";
+    for (;;) {
+      const pin = await promptDialog({ title: "Eltern-PIN", message: msg, placeholder: "PIN", confirmLabel: "Entsperren", secret: true });
+      if (pin === null) return false;
+      try {
+        await unlockWith(pin);
+        return true;
+      } catch (e) {
+        msg = (e as Error).message;
+      }
+    }
+  })().finally(() => (asking = null));
+  return asking;
+}
+
 /** Echtes Serien-Ereignis (Tage, Bonus, Meilenstein). Nicht zu verwechseln mit dem Feld `streak` der Statistik. */
 export const isStreakEvent = (v: unknown): v is StreakEvent =>
   !!v && typeof v === "object" && typeof (v as StreakEvent).days === "number" && typeof (v as StreakEvent).bonus === "number" && "milestone" in v;
 
-async function req<T>(url: string, init?: RequestInit): Promise<T> {
+async function req<T>(url: string, init?: RequestInit, retried = false): Promise<T> {
   const headers = new Headers(init?.headers);
+  const pt = parentStore.get();
+  if (pt) headers.set("x-parent", pt);
   const uid = userStore.get();
   if (uid) headers.set("x-user", String(uid));
   const res = await fetch(url, { ...init, headers });
@@ -37,6 +76,8 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
     try {
       const j = await res.json();
       if (j?.error) msg = j.error;
+      // Nur für Eltern: PIN erfragen und die Anfrage einmal wiederholen
+      if (res.status === 403 && j?.code === "parent" && !retried && (await askParentPin())) return req<T>(url, init, true);
     } catch {}
     throw new Error(msg);
   }
@@ -86,6 +127,26 @@ export const api = {
   grammarGenerate: (unitId: number) => req<{ ok: true }>(`/api/units/${unitId}/grammar/generate`, { method: "POST" }),
   resetXp: () => req<{ ok: true }>(`/api/settings/reset-xp`, { method: "POST" }),
   stats: () => req<Stats>(`/api/stats`),
+  parentStatus: () => req<{ hasPin: boolean; unlocked: boolean; minutes: number }>(`/api/parent/status`),
+  parentLock: async () => {
+    await req(`/api/parent/lock`, { method: "POST" }).catch(() => {});
+    parentStore.clear();
+    parentChanged();
+  },
+  setPin: async (pin: string) => {
+    const r = await req<{ token: string }>(`/api/parent/pin`, { ...json({ pin }), method: "PUT" });
+    parentStore.set(r.token);
+    parentChanged();
+  },
+  removePin: async () => {
+    await req<{ ok: true }>(`/api/parent/pin`, { method: "DELETE" });
+    parentStore.clear();
+    parentChanged();
+  },
+  goal: () => req<{ goal: number; weekXp: number; weekStart: string }>(`/api/goal`),
+  setGoal: (userId: number, goal: number) => req<{ ok: true }>(`/api/parent/goal`, { ...json({ userId, goal }), method: "PUT" }),
+  parentOverview: () =>
+    req<{ weekStart: string; users: { id: number; name: string; color: string; goal: number; days: number; weeks: { week: string; xp: number }[]; subjects: { id: string; xp: number }[] }[] }>(`/api/parent/overview`),
   users: () => req<User[]>(`/api/users`),
   addUser: (name: string) => req<User>(`/api/users`, json({ name })),
   renameUser: (id: number, name: string) => req<{ ok: true }>(`/api/users/${id}`, { ...json({ name }), method: "PUT" }),

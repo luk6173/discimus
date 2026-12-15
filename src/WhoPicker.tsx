@@ -35,8 +35,13 @@ export function WhoPicker() {
       if (document.visibilityState === "hidden") sessionStorage.setItem(HIDDEN_KEY, String(Date.now()));
       else if (Date.now() - Number(sessionStorage.getItem(HIDDEN_KEY) ?? Date.now()) > 30 * 60_000) check();
     };
+    const force = () => api.users().then(setUsers).catch(() => {}); // Plakette oben rechts: jederzeit wechseln
     document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
+    window.addEventListener("adjuvo:who", force);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("adjuvo:who", force);
+    };
   }, [check]);
 
   if (!users) return null;

@@ -15,6 +15,7 @@ import { api, userStore, type User } from "./api";
 import type { Stats } from "../shared/types";
 import { Celebration } from "./Celebration";
 import { Progress } from "./views/Progress";
+import { Parent, ParentGate } from "./views/Parent";
 import { voiceCfg } from "./util";
 import type { StudyMode } from "../shared/types";
 import { SUBJECT_LIST } from "../shared/subjects";
@@ -61,7 +62,7 @@ function TopStats({ routeKey }: { routeKey: string }) {
   return (
     <div className="topstats">
       {me && (
-        <a className="pill user-pill" href="#/settings" title="Profil wechseln">
+        <a className="pill user-pill" href="#" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new Event("adjuvo:who")); }} title="Profil wechseln">
           <span className="avatar sm" style={{ ["--c" as string]: me.color }}>{me.name.charAt(0).toUpperCase()}</span>
           <b>{me.name}</b>
         </a>
@@ -112,14 +113,16 @@ export function App() {
 
   const inSettings = subject === "settings";
   const inStats = subject === "stats";
-  const activeSubject = inSettings || inStats ? lastSubject() : subject;
+  const inParent = subject === "parent";
+  const activeSubject = inSettings || inStats || inParent ? lastSubject() : subject;
 
   let view;
-  if (inSettings) view = <Settings />;
+  if (inSettings) view = <ParentGate><Settings /></ParentGate>;
+  else if (inParent) view = <ParentGate><Parent /></ParentGate>;
   else if (inStats) view = <Progress />;
-  else if (page === "new") view = <NewUnit subject={subject} />;
+  else if (page === "new") view = <ParentGate><NewUnit subject={subject} /></ParentGate>;
   else if (page === "trainer") view = <Trainer subject={subject} />;
-  else if (page === "upload") view = <Upload key={key} subject={subject} unitId={params.get("unit") ? Number(params.get("unit")) : null} />;
+  else if (page === "upload") view = <ParentGate><Upload key={key} subject={subject} unitId={params.get("unit") ? Number(params.get("unit")) : null} /></ParentGate>;
   else if (page === "unit" && parts[2]) view = <UnitView subject={subject} id={Number(parts[2])} />;
   else if (page === "study" && parts[2])
     view = (
@@ -145,7 +148,7 @@ export function App() {
         </a>
         <div className="subjects">
           {SUBJECTS.filter((s) => enabled.includes(s.id) || s.id === subject).map((s) => {
-            const on = !inSettings && !inStats && s.id === activeSubject;
+            const on = !inSettings && !inStats && !inParent && s.id === activeSubject;
             return (
               <div key={s.id} className="subject-group">
                 <a href={`#/${s.id}`} className={"subject" + (on ? " active" : "")}>
@@ -169,6 +172,10 @@ export function App() {
         <a className={"subject small-link first" + (inStats ? " active" : "")} href="#/stats">
           <span className="badge" style={{ ["--c" as string]: "#e0a100" }}><Ic name="trophy" size={18} /></span>
           <span className="label">Mein Fortschritt</span>
+        </a>
+        <a className={"subject small-link" + (inParent ? " active" : "")} href="#/parent">
+          <span className="badge" style={{ ["--c" as string]: "#8b6cf0" }}><Ic name="lock" size={18} /></span>
+          <span className="label">Eltern-Bereich</span>
         </a>
         <a className={"subject small-link" + (inSettings ? " active" : "")} href="#/settings">
           <span className="badge" style={{ ["--c" as string]: "#857d6c" }}><Ic name="sliders" size={18} /></span>

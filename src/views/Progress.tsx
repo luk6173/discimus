@@ -4,6 +4,7 @@ import { Ic } from "../icons";
 import { fmtDate, modeLabel } from "../util";
 import { SUBJECT_LIST, subjectConfig } from "../../shared/subjects";
 import type { Stats } from "../../shared/types";
+import { WeekGoal } from "./Parent";
 
 const WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const dayOf = (iso: string) => {
@@ -52,6 +53,7 @@ export function Progress() {
           </div>
         </div>
       </header>
+      <WeekGoal />
 
       <section className="prog-hero">
         <div className="card streak-card">

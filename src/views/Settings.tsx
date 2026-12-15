@@ -3,6 +3,7 @@ import { api, userStore, type Settings as S, type User } from "../api";
 import { Ic } from "../icons";
 import { speak, voiceCfg, isoDate } from "../util";
 import { Flag } from "../Flag";
+import { PinSettings } from "./PinSettings";
 import { confirmDialog, promptDialog } from "../Dialog";
 import { SUBJECT_LIST } from "../../shared/subjects";
 
@@ -195,6 +196,9 @@ export function Settings() {
         <span className="switch" />
       </label>
     
+      <h2>Eltern-PIN</h2>
+      <PinSettings />
+
       <h2>Fortschritt</h2>
       <label className="card toggle" style={{ marginBottom: "0.8rem" }}>
         <span>

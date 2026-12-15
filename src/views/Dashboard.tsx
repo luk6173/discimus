@@ -1,3 +1,4 @@
+import { WeekGoal } from "./Parent";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { fmtDate, modeLabel, dueInfo, fmtDue, startInfo, isUpcoming, groupUnits } from "../util";
@@ -130,6 +131,7 @@ export function Dashboard({ subject }: { subject: string }) {
         </section>
 
         <aside>
+          <WeekGoal />
           {cfg.trainer && (
             <section>
               <h2>Rechentrainer</h2>
