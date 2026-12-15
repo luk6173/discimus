@@ -11,6 +11,9 @@ import { NewUnit } from "./views/NewUnit";
 import { Ic } from "./icons";
 import { LogoFull } from "./Logo";
 import { api, userStore, type User } from "./api";
+import type { Stats } from "../shared/types";
+import { Celebration } from "./Celebration";
+import { Progress } from "./views/Progress";
 import { voiceCfg } from "./util";
 import type { StudyMode } from "../shared/types";
 import { SUBJECT_LIST } from "../shared/subjects";
@@ -38,21 +41,22 @@ function useRoute() {
   return { key: hash, parts: path.split("/").filter(Boolean), params: new URLSearchParams(query) };
 }
 
-/** Kleine Anzeige oben rechts: Streak und XP, aktualisiert bei jedem Seitenwechsel. */
-function TopStats({ subject, routeKey }: { subject: string; routeKey: string }) {
-  const [o, setO] = useState<{ streak: number; xpToday: number; xp: number } | null>(null);
-  useEffect(() => {
-    api.overview(subject).then(setO).catch(() => {});
-  }, [subject, routeKey]);
+/** Kleine Anzeige oben rechts: Streak und XP über alle Fächer, führt zum Fortschritts-Dashboard. */
+function TopStats({ routeKey }: { routeKey: string }) {
+  const [st, setSt] = useState<Stats | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   useEffect(() => {
-    api.users().then((l) => {
-      setUsers(l);
-      if (!l.some((u) => u.id === userStore.get()) && l[0]) userStore.set(l[0].id);
-    }).catch(() => {});
+    const load = () => api.stats().then(setSt).catch(() => {});
+    load();
+    window.addEventListener("adjuvo:streak", load); // nach einem neuen Serientag sofort aktualisieren
+    return () => window.removeEventListener("adjuvo:streak", load);
+  }, [routeKey]);
+  useEffect(() => {
+    api.users().then(setUsers).catch(() => {});
   }, [routeKey]);
   const me = users.find((u) => u.id === userStore.get()) ?? users[0];
-  if (!o) return <div className="topstats" />;
+  if (!st) return <div className="topstats" />;
+  const k = st.streak;
   return (
     <div className="topstats">
       {me && (
@@ -61,15 +65,15 @@ function TopStats({ subject, routeKey }: { subject: string; routeKey: string }) 
           <b>{me.name}</b>
         </a>
       )}
-      <span className="pill flame" title="Lern-Streak: Tage in Folge">
-        <Ic name="flame" size={17} /> <b>{o.streak}</b> <span className="pill-unit">{o.streak === 1 ? "Tag" : "Tage"}</span>
-      </span>
-      <span className="pill star" title="XP heute">
-        <Ic name="star" size={17} /> <b>+{o.xpToday}</b> <span className="pill-unit">heute</span>
-      </span>
-      <span className="pill trophy" title="XP insgesamt">
-        <Ic name="trophy" size={17} /> <b>{o.xp}</b> <span className="pill-unit">XP</span>
-      </span>
+      <a className={"pill flame" + (k.todayDone ? "" : " idle")} href="#/stats" title={k.todayDone ? "Serie: Heute geschafft" : `Noch ${Math.max(0, k.minXp - st.today)} XP, dann zählt der heutige Tag`}>
+        <Ic name="flame" size={17} /> <b>{k.current}</b> <span className="pill-unit">{k.current === 1 ? "Tag" : "Tage"}</span>
+      </a>
+      <a className="pill star" href="#/stats" title="XP heute (alle Fächer)">
+        <Ic name="star" size={17} /> <b>+{st.today}</b> <span className="pill-unit">heute</span>
+      </a>
+      <a className="pill trophy" href="#/stats" title="XP insgesamt (alle Fächer)">
+        <Ic name="trophy" size={17} /> <b>{st.total}</b> <span className="pill-unit">XP</span>
+      </a>
     </div>
   );
 }
@@ -106,10 +110,12 @@ export function App() {
   if (subject === "m" && parts[1]) return <Mobile token={parts[1]} />;
 
   const inSettings = subject === "settings";
-  const activeSubject = inSettings ? lastSubject() : subject;
+  const inStats = subject === "stats";
+  const activeSubject = inSettings || inStats ? lastSubject() : subject;
 
   let view;
   if (inSettings) view = <Settings />;
+  else if (inStats) view = <Progress />;
   else if (page === "new") view = <NewUnit subject={subject} />;
   else if (page === "upload") view = <Upload key={key} subject={subject} unitId={params.get("unit") ? Number(params.get("unit")) : null} />;
   else if (page === "unit" && parts[2]) view = <UnitView subject={subject} id={Number(parts[2])} />;
@@ -130,13 +136,14 @@ export function App() {
     <div className="shell">
       <WhoPicker />
       <DialogHost />
+      <Celebration />
       <nav className="side">
         <a className="brand" href={`#/${lastSubject()}`}>
           <LogoFull size={60} />
         </a>
         <div className="subjects">
           {SUBJECTS.filter((s) => enabled.includes(s.id) || s.id === subject).map((s) => {
-            const on = !inSettings && s.id === activeSubject;
+            const on = !inSettings && !inStats && s.id === activeSubject;
             return (
               <div key={s.id} className="subject-group">
                 <a href={`#/${s.id}`} className={"subject" + (on ? " active" : "")}>
@@ -157,13 +164,17 @@ export function App() {
             );
           })}
         </div>
+        <a className={"subject small-link first" + (inStats ? " active" : "")} href="#/stats">
+          <span className="badge" style={{ ["--c" as string]: "#e0a100" }}><Ic name="trophy" size={18} /></span>
+          <span className="label">Mein Fortschritt</span>
+        </a>
         <a className={"subject small-link" + (inSettings ? " active" : "")} href="#/settings">
           <span className="badge" style={{ ["--c" as string]: "#857d6c" }}><Ic name="sliders" size={18} /></span>
           <span className="label">Einstellungen</span>
         </a>
       </nav>
       <main className="main">
-        <TopStats subject={activeSubject} routeKey={key} />
+        <TopStats routeKey={key} />
         {view}
       </main>
     </div>

@@ -94,6 +94,14 @@ db.exec(`
     value TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS streak_awards (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    milestone INTEGER NOT NULL,
+    run_start TEXT NOT NULL,
+    ts TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (user_id, milestone, run_start)
+  );
+
   CREATE TABLE IF NOT EXISTS analyses (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     day TEXT NOT NULL

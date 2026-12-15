@@ -1,9 +1,10 @@
-import type { Card, Draft, GrammarItem, Overview, UnitDetail } from "../shared/types";
+import type { Card, Draft, GrammarItem, Overview, Stats, StreakEvent, UnitDetail } from "../shared/types";
 
 export type Settings = {
   voice: string;
   current: Record<string, string>;
   slow: boolean;
+  weekendPause: boolean;
   samples: Record<string, string>;
   ttsPending: number;
   enabled: string[];
@@ -35,7 +36,11 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
     } catch {}
     throw new Error(msg);
   }
-  return res.json() as Promise<T>;
+  const data = (await res.json()) as T;
+  // Neuer Serientag oder Meilenstein: die Oberfläche zeigt die Animation
+  const ev = (data as { streak?: StreakEvent | null })?.streak;
+  if (ev && typeof ev === "object") window.dispatchEvent(new CustomEvent("adjuvo:streak", { detail: ev }));
+  return data;
 }
 
 const json = (body: unknown): RequestInit => ({
@@ -76,12 +81,13 @@ export const api = {
   grammarReview: (id: number, correct: boolean) => req<{ xp: number }>(`/api/grammar/${id}/review`, json({ correct })),
   grammarGenerate: (unitId: number) => req<{ ok: true }>(`/api/units/${unitId}/grammar/generate`, { method: "POST" }),
   resetXp: () => req<{ ok: true }>(`/api/settings/reset-xp`, { method: "POST" }),
+  stats: () => req<Stats>(`/api/stats`),
   users: () => req<User[]>(`/api/users`),
   addUser: (name: string) => req<User>(`/api/users`, json({ name })),
   renameUser: (id: number, name: string) => req<{ ok: true }>(`/api/users/${id}`, { ...json({ name }), method: "PUT" }),
   deleteUser: (id: number) => req<{ ok: true }>(`/api/users/${id}`, { method: "DELETE" }),
   settings: () => req<Settings>(`/api/settings`),
-  saveSettings: (b: { voice?: string; slow?: boolean; subjects?: string[]; books?: Record<string, string> }) => req<{ voice: string; slow: boolean; enabled: string[] }>(`/api/settings`, { ...json(b), method: "PUT" }),
+  saveSettings: (b: { voice?: string; slow?: boolean; weekendPause?: boolean; subjects?: string[]; books?: Record<string, string> }) => req<{ voice: string; slow: boolean; enabled: string[] }>(`/api/settings`, { ...json(b), method: "PUT" }),
   pair: (s: string) => req<{ token: string; expires: number; base: string | null }>(`/api/subjects/${s}/pair`, { method: "POST" }),
   pairInfo: (t: string) => req<{ subject: string; expires: number; count: number }>(`/api/pair/${t}`),
   pairPhotos: (t: string) => req<{ id: number }[]>(`/api/pair/${t}/photos`),

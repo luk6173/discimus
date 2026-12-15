@@ -19,7 +19,11 @@ Discimus ist eine Untermarke von [Adjuvo](https://adjuvo.ch).
   Reihenfolge, Übungen (aus dem Stoff erzeugt) und ein **Diktat** mit gesprochenen Satzzeichen und vier Tempostufen.
 - **Planung:** Pro Einheit Start und Frist. Der Tagesplan verteilt neue Karten gleichmässig bis zur Frist und fügt
   Wiederholungen nach Leitner-System dazu.
-- **Mehrere Profile ohne Login:** XP, Streak und Lernfortschritt pro Kind. „Wer lernt heute?“ beim ersten Start.
+- **Mehrere Profile ohne Login:** XP, Streak und Lernfortschritt pro Kind. „Wer lernt heute?“ erscheint einmal pro Tag und Gerät,
+  damit niemand auf dem Profil einer anderen Person weiterlernt.
+- **Serie und Fortschritt:** Ein Lerntag zählt ab 20 XP (alle Fächer zusammen). Serien-Boni bei 3, 7, 10, 14, 21 und 30 Tagen in Folge
+  (einmalig pro Serie) mit Sterne-Animation. Das Fortschritts-Dashboard zeigt Gesamt-XP, Meilensteine, den Verlauf der letzten
+  30 Tage, eine 12-Wochen-Übersicht und die XP je Fach. Optional zählt das Wochenende als Lernpause.
 - **Sprachausgabe lokal:** Englisch mit Kokoro, Deutsch, Französisch und Italienisch mit Piper. Läuft im Container,
   ohne dass Texte das Gerät verlassen.
 

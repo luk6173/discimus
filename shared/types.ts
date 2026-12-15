@@ -59,6 +59,28 @@ export type UnitDetail = Draft & {
   exerciseKinds: { truefalse: number; order: number };
 };
 
+/** Neuer Serientag erreicht (days = Länge der Serie); bonus > 0, wenn ein Meilenstein dazukommt. */
+export type StreakEvent = { days: number; bonus: number; milestone: number | null };
+
+export type Stats = {
+  total: number;
+  today: number;
+  bonusTotal: number;
+  streak: {
+    current: number;
+    best: number;
+    todayDone: boolean;
+    minXp: number;
+    weekendPause: boolean;
+    next: { days: number; bonus: number; left: number } | null;
+    milestones: { days: number; bonus: number; earned: boolean }[];
+    awardsEver: number;
+  };
+  history: { day: string; xp: number; ok: boolean }[];
+  subjects: { id: string; xp: number }[];
+  recent: { subject: string; mode: string; total: number; correct: number; xp: number; ts: string }[];
+};
+
 export type StudyMode = "flash" | "quiz" | "type" | "listen" | "cloze" | "grammar" | "memory" | "dictation" | "truefalse" | "order";
 
 export type GrammarStatus = "pending" | "generating" | "ready" | "none" | "error";

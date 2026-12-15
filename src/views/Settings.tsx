@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, userStore, type Settings as S, type User } from "../api";
 import { Ic } from "../icons";
-import { speak, voiceCfg } from "../util";
+import { speak, voiceCfg, isoDate } from "../util";
 import { Flag } from "../Flag";
 import { confirmDialog, promptDialog } from "../Dialog";
 import { SUBJECT_LIST } from "../../shared/subjects";
@@ -39,6 +39,7 @@ export function Settings() {
 
   const pick = (id: number) => {
     userStore.set(id);
+    localStorage.setItem("adjuvo.userDay", isoDate(new Date())); // bewusst gewählt: heute nicht nochmal fragen
     location.reload(); // alle Anzeigen mit dem neuen Profil laden
   };
 
@@ -79,7 +80,7 @@ export function Settings() {
     setDone("XP und Streak wurden zurückgesetzt.");
   }
 
-  async function save(patch: { voice?: string; slow?: boolean; subjects?: string[]; books?: Record<string, string> }) {
+  async function save(patch: { voice?: string; slow?: boolean; weekendPause?: boolean; subjects?: string[]; books?: Record<string, string> }) {
     try {
       await api.saveSettings(patch);
       const fresh = await api.settings(); // zeigt auch den Stand der Vorbereitung
@@ -195,6 +196,14 @@ export function Settings() {
       </label>
     
       <h2>Fortschritt</h2>
+      <label className="card toggle" style={{ marginBottom: "0.8rem" }}>
+        <span>
+          <strong>Wochenende ist Lernpause</strong>
+          <span className="muted small"> Samstag und Sonntag unterbrechen die Serie nicht. Gilt für alle Profile.</span>
+        </span>
+        <input type="checkbox" checked={s.weekendPause} onChange={(e) => save({ weekendPause: e.target.checked })} />
+        <span className="switch" />
+      </label>
       <div className="card toggle">
         <span>
           <strong>XP und Streak von {users.find((u) => u.id === current)?.name ?? "diesem Profil"} zurücksetzen</strong>

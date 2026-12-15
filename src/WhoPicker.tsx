@@ -1,25 +1,53 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, userStore, type User } from "./api";
 import { Logo } from "./Logo";
 import { Ic } from "./icons";
+import { isoDate } from "./util";
 
-/** „Wer lernt heute?“: erscheint auf einem Gerät, solange noch kein Profil gewählt wurde (nur wenn es mehrere gibt). */
+const DAY_KEY = "adjuvo.userDay";
+const HIDDEN_KEY = "adjuvo.hiddenAt";
+const today = () => isoDate(new Date());
+const needsAsk = () => localStorage.getItem(DAY_KEY) !== today();
+
+/**
+ * „Wer lernt heute?“: erscheint einmal pro Tag und Gerät (beim ersten Öffnen), damit niemand versehentlich auf dem Profil
+ * einer anderen Person weiterlernt. Nur wenn es mehrere Profile gibt. Mitten in einer Lernrunde erscheint es nie:
+ * nur beim Start und wenn die App nach einer längeren Pause (30 Minuten) wieder in den Vordergrund kommt.
+ */
 export function WhoPicker() {
   const [users, setUsers] = useState<User[] | null>(null);
   const [name, setName] = useState("");
   const [err, setErr] = useState("");
 
-  useEffect(() => {
-    if (userStore.get()) return; // Profil schon gewählt
+  const check = useCallback(() => {
+    if (!needsAsk() || location.hash.startsWith("#/m/")) return; // QR-Upload am Handy braucht kein Profil
     api.users().then((list) => {
-      if (list.length === 1) userStore.set(list[0].id); // nur eines: kein Popup
-      else setUsers(list);
+      if (list.length <= 1) {
+        if (list[0]) userStore.set(list[0].id);
+        localStorage.setItem(DAY_KEY, today());
+      } else setUsers(list);
     }).catch(() => {});
   }, []);
 
+  useEffect(() => {
+    check();
+    const onVis = () => {
+      if (document.visibilityState === "hidden") sessionStorage.setItem(HIDDEN_KEY, String(Date.now()));
+      else if (Date.now() - Number(sessionStorage.getItem(HIDDEN_KEY) ?? Date.now()) > 30 * 60_000) check();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [check]);
+
   if (!users) return null;
+  const last = userStore.get();
 
   const choose = (id: number) => {
+    localStorage.setItem(DAY_KEY, today());
+    if (id === last) {
+      setUsers(null); // gleiche Person: kein Neuladen nötig
+      return;
+    }
     userStore.set(id);
     location.reload(); // alles mit dem gewählten Profil neu laden
   };
@@ -40,9 +68,10 @@ export function WhoPicker() {
         <h1>Wer lernt heute?</h1>
         <div className="who-list">
           {users.map((u) => (
-            <button key={u.id} className="who-user" onClick={() => choose(u.id)}>
+            <button key={u.id} className={"who-user" + (u.id === last ? " last" : "")} onClick={() => choose(u.id)}>
               <span className="avatar big" style={{ ["--c" as string]: u.color }}>{u.name.charAt(0).toUpperCase()}</span>
               <strong>{u.name}</strong>
+              {u.id === last && <small>zuletzt</small>}
             </button>
           ))}
         </div>
@@ -51,7 +80,7 @@ export function WhoPicker() {
           <button className="btn small primary" type="submit" disabled={!name.trim()}><Ic name="plus" size={15} /> Los</button>
         </form>
         {err && <p className="error">{err}</p>}
-        <p className="muted small">Das merkt sich dieses Gerät. Wechseln kannst du jederzeit oben rechts beim Namen.</p>
+        <p className="muted small">Das fragt Discimus einmal am Tag. Wechseln kannst du jederzeit oben rechts beim Namen.</p>
       </div>
     </div>
   );

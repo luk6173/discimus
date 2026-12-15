@@ -4,10 +4,12 @@ import fstatic from "@fastify/static";
 import path from "node:path";
 import fs from "node:fs";
 import { randomBytes } from "node:crypto";
-import { db, addXp, streak, dayStr, addDays, setSetting, getSetting, defaultUserId, userExists } from "./db";
+import { earn, statsFor, streakNow, resetProgress } from "./progress";
+import { db, streak, dayStr, addDays, setSetting, getSetting, defaultUserId, userExists } from "./db";
 import { analyzeImages, normalizeDraft } from "./analyze";
 import { queueGrammar, resumeGrammar } from "./grammar";
 import { synthesize, prewarmAll, restartPrewarm, purgeOrphans, ttsPending, setVoice, VOICES, SAMPLES, isVoice, voiceAvailable, currentVoice, currentSlow } from "./tts";
+import { weekendPause } from "./progress";
 import { SUBJECT_LIST, DEFAULT_ENABLED, subjectOrDefault as subjectConfigFor } from "../shared/subjects";
 import type { Card, Draft, GrammarItem, Overview, UnitDetail } from "../shared/types";
 
@@ -93,6 +95,8 @@ app.get("/health", async () => ({ ok: true }));
 
 const COLORS = ["#ef5a33", "#14a394", "#8b6cf0", "#4f9dff", "#e0a100", "#d9488f"];
 
+app.get("/api/stats", async (req) => statsFor(userOf(req)));
+
 app.get("/api/users", async () => db.prepare(`SELECT id, name, color FROM users ORDER BY id`).all());
 
 app.post("/api/users", async (req, reply) => {
@@ -155,7 +159,7 @@ app.get("/api/subjects/:subject/overview", async (req) => {
   const out: Overview = {
     xp,
     xpToday,
-    streak: streak(uid, subject),
+    streak: streakNow(uid).current,
     due,
     units,
     weak,
@@ -366,13 +370,14 @@ app.post("/api/grammar/:id/review", async (req, reply) => {
      ON CONFLICT(user_id, item_id) DO UPDATE SET correct = correct + excluded.correct, wrong = wrong + excluded.wrong`,
   ).run(uid, id, correct ? 1 : 0, correct ? 0 : 1);
   const xp = correct ? 10 : 2;
-  addXp(uid, g.subject, xp);
-  return { xp };
+  const ev = earn(uid, g.subject, xp);
+  return { xp, streak: ev };
 });
 
 app.post("/api/settings/reset-xp", async (req) => {
   const uid = userOf(req);
   db.prepare(`DELETE FROM activity WHERE user_id = ?`).run(uid);
+  resetProgress(uid);
   db.prepare(`DELETE FROM sessions WHERE user_id = ?`).run(uid);
   return { ok: true };
 });
@@ -413,8 +418,8 @@ app.post("/api/cards/:id/review", async (req, reply) => {
        correct = correct + excluded.correct, wrong = wrong + excluded.wrong`,
   ).run(uid, id, box, due, correct ? 1 : 0, correct ? 0 : 1);
   const xp = correct ? 10 : 2;
-  addXp(uid, c.subject, xp);
-  return { box, due, xp };
+  const ev = earn(uid, c.subject, xp);
+  return { box, due, xp, streak: ev };
 });
 
 app.post("/api/subjects/:subject/sessions", async (req) => {
@@ -425,9 +430,9 @@ app.post("/api/subjects/:subject/sessions", async (req) => {
   const xpCap = b.mode === "memory" ? 40 : b.mode === "dictation" ? 100 : 0;
   const isMemory = xpCap > 0;
   const memoryXp = isMemory ? Math.min(xpCap, Math.max(0, Math.round(Number(b.xp) || 0))) : 0;
-  if (isMemory) addXp(uid, subject, memoryXp);
+  let ev = isMemory ? earn(uid, subject, memoryXp) : null;
   const bonus = !isMemory && b.total >= 5 && b.correct / b.total >= 0.8 ? 20 : 0;
-  if (bonus) addXp(uid, subject, bonus);
+  if (bonus) ev = earn(uid, subject, bonus) ?? ev;
   db.prepare(`INSERT INTO sessions (user_id, subject, unit_id, mode, total, correct, xp) VALUES (?, ?, ?, ?, ?, ?, ?)`).run(
     uid,
     subject,
@@ -437,7 +442,7 @@ app.post("/api/subjects/:subject/sessions", async (req) => {
     b.correct,
     (isMemory ? memoryXp : (b.xp ?? 0)) + bonus,
   );
-  return { bonus };
+  return { bonus, streak: ev };
 });
 
 // ---- Sprachausgabe (Kokoro, lokal) ----
@@ -445,6 +450,7 @@ app.get("/api/settings", async () => ({
   voice: currentVoice("en"),
   current: Object.fromEntries((["en", "de", "fr", "it"] as const).map((l) => [l, currentVoice(l)])),
   slow: currentSlow(),
+  weekendPause: weekendPause(),
   samples: SAMPLES,
   enabled: enabledSubjects(),
   books: bookSettings(),
@@ -453,7 +459,8 @@ app.get("/api/settings", async () => ({
 }));
 
 app.put("/api/settings", async (req, reply) => {
-  const b = req.body as { voice?: string; slow?: boolean; subjects?: string[]; books?: Record<string, string> };
+  const b = req.body as { voice?: string; slow?: boolean; subjects?: string[]; books?: Record<string, string>; weekendPause?: boolean };
+  if (b.weekendPause !== undefined) setSetting("weekend_pause", b.weekendPause ? "1" : "0");
   if (Array.isArray(b.subjects)) {
     const ids = b.subjects.filter((x) => SUBJECTS.has(x));
     if (!ids.length) return reply.code(400).send({ error: "Mindestens ein Fach muss gewählt sein." });
