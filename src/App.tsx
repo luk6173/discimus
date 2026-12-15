@@ -117,12 +117,12 @@ export function App() {
   const activeSubject = inSettings || inStats || inParent ? lastSubject() : subject;
 
   let view;
-  if (inSettings) view = <ParentGate><Settings /></ParentGate>;
+  if (inSettings) view = <Settings />;
   else if (inParent) view = <ParentGate><Parent /></ParentGate>;
   else if (inStats) view = <Progress />;
-  else if (page === "new") view = <ParentGate><NewUnit subject={subject} /></ParentGate>;
+  else if (page === "new") view = <NewUnit subject={subject} />;
   else if (page === "trainer") view = <Trainer subject={subject} />;
-  else if (page === "upload") view = <ParentGate><Upload key={key} subject={subject} unitId={params.get("unit") ? Number(params.get("unit")) : null} /></ParentGate>;
+  else if (page === "upload") view = <Upload key={key} subject={subject} unitId={params.get("unit") ? Number(params.get("unit")) : null} />;
   else if (page === "unit" && parts[2]) view = <UnitView subject={subject} id={Number(parts[2])} />;
   else if (page === "study" && parts[2])
     view = (

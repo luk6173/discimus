@@ -4,6 +4,7 @@ import { Ic } from "../icons";
 import { speak, voiceCfg, isoDate } from "../util";
 import { Flag } from "../Flag";
 import { PinSettings } from "./PinSettings";
+import { ParentGate } from "./Parent";
 import { confirmDialog, promptDialog } from "../Dialog";
 import { SUBJECT_LIST } from "../../shared/subjects";
 
@@ -106,7 +107,7 @@ export function Settings() {
       <header className="page-head">
         <div>
           <h1>Einstellungen</h1>
-          <p className="muted">Fächer, Lehrmittel und Sprachausgabe.</p>
+          <p className="muted">Stimme und Tempo darf jeder einstellen, der Rest ist für Eltern.</p>
         </div>
       </header>
 
@@ -136,6 +137,7 @@ export function Settings() {
       <p className="muted small">Das Schloss markiert ein Profil als Elternteil: Es bekommt kein Wochenziel und erscheint nicht im Eltern-Bereich, lernen kann es trotzdem. Die Eltern-PIN schützt unabhängig vom Profil.</p>
       <p className="muted small">Kein Passwort nötig: Das Profil gilt für dieses Gerät. XP, Streak und Lernfortschritt gehören zum gewählten Profil, die Einheiten und Stimmen sind für alle gleich.</p>
 
+      <ParentGate inline>
       <h2>Fächer</h2>
       <p className="muted small">Gewählte Fächer erscheinen links in der Seitenleiste. Es sind alle Fachbereiche des Lehrplans 21 für die 7. Klasse. Bereits angelegte Einheiten gehen beim Abwählen nicht verloren.</p>
       <div className="subj-grid">
@@ -163,6 +165,7 @@ export function Settings() {
       </div>
       <p className="muted small">Das Lehrmittel ist nur ein Hinweis für die Analyse der Fotos. Die App funktioniert mit jedem Buch gleich.</p>
 
+      </ParentGate>
       <h2>Stimme</h2>
       {s.ttsPending > 0 && (
         <p className="muted small tts-pending">Sprachausgabe wird vorbereitet: noch {s.ttsPending} Texte. Bis dahin dauert das erste Abspielen etwas länger.</p>
@@ -200,6 +203,7 @@ export function Settings() {
         <span className="switch" />
       </label>
     
+      <ParentGate inline>
       <h2>Eltern-PIN</h2>
       <PinSettings />
 
@@ -219,6 +223,7 @@ export function Settings() {
         </span>
         <button className="btn danger" onClick={resetXp}><Ic name="refresh" size={16} /> Zurücksetzen</button>
       </div>
+      </ParentGate>
       {done && <p className="muted" style={{ marginTop: "0.6rem" }}>{done} Die Anzeige oben rechts aktualisiert sich beim nächsten Seitenwechsel.</p>}
     </>
   );

@@ -39,14 +39,12 @@ function valid(token: unknown): boolean {
 
 /** Routen, die nur Eltern dürfen (Methode + Pfad). */
 const PROTECTED: [string, RegExp][] = [
-  ["POST", /^\/api\/subjects\/[^/]+\/(analyze|units|match|pair)$/],
-  ["POST", /^\/api\/units\/\d+\/(append|grammar\/generate)$/],
-  ["PUT", /^\/api\/units\/\d+\/(title|schedule)$/],
+  // Einheiten anlegen, Seiten hinzufügen und umbenennen dürfen auch Kinder; Löschen und nachträgliche Fristen nur Eltern
+  ["PUT", /^\/api\/units\/\d+\/schedule$/],
   ["DELETE", /^\/api\/units\/\d+$/],
   ["POST", /^\/api\/users$/],
   ["PUT", /^\/api\/users\/\d+$/],
   ["DELETE", /^\/api\/users\/\d+$/],
-  ["PUT", /^\/api\/settings$/],
   ["POST", /^\/api\/settings\/reset-xp$/],
   ["GET", /^\/api\/parent\/overview$/],
   ["PUT", /^\/api\/parent\/goal$/],
@@ -94,6 +92,13 @@ export function registerParent(app: FastifyInstance, userExists: (id: number) =>
     // PIN erstmals festlegen ist offen, solange keine existiert
     if (!hasPin() && req.method === "PUT" && path === "/api/parent/pin") return;
     if (!valid(req.headers["x-parent"])) return reply.code(403).send({ error: "Dafür brauchst du die Eltern-PIN.", code: "parent" });
+  });
+
+  // Einstellungen: nur Stimme und Tempo dürfen ohne PIN geändert werden (Kinder), alles andere nur mit PIN
+  app.addHook("preHandler", async (req, reply) => {
+    if (req.method !== "PUT" || req.url.split("?")[0] !== "/api/settings") return;
+    const open = Object.keys((req.body ?? {}) as object).every((k) => k === "voice" || k === "slow");
+    if (!open && !valid(req.headers["x-parent"])) return reply.code(403).send({ error: "Dafür brauchst du die Eltern-PIN.", code: "parent" });
   });
 
   app.get("/api/parent/status", async (req) => ({ hasPin: hasPin(), unlocked: valid(req.headers["x-parent"]), minutes: UNLOCK_MIN }));

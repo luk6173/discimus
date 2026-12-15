@@ -4,7 +4,7 @@ import { Ic } from "../icons";
 import { subjectOrDefault } from "../../shared/subjects";
 
 /** Zeigt den Inhalt nur, wenn keine PIN gesetzt ist oder entsperrt wurde; sonst eine Seite mit PIN-Feld. */
-export function ParentGate({ children }: { children: ReactNode }) {
+export function ParentGate({ children, inline }: { children: ReactNode; inline?: boolean }) {
   const [st, setSt] = useState<{ hasPin: boolean; unlocked: boolean; minutes: number } | null>(null);
   const [pin, setPin] = useState("");
   const [err, setErr] = useState("");
@@ -17,14 +17,14 @@ export function ParentGate({ children }: { children: ReactNode }) {
   if (!st) return <p className="muted">Lädt …</p>;
   if (!st.hasPin || st.unlocked) return <>{children}</>;
   return (
-    <form className="card gate" onSubmit={async (e) => { e.preventDefault(); setErr(""); try { await unlockWith(pin); setPin(""); } catch (x) { setErr((x as Error).message); setPin(""); } }}>
+    <form className={"card gate" + (inline ? " inline" : "")} onSubmit={async (e) => { e.preventDefault(); setErr(""); try { await unlockWith(pin); setPin(""); } catch (x) { setErr((x as Error).message); setPin(""); } }}>
       <span className="tile big" style={{ ["--c" as string]: "#ef5a33" }}><Ic name="lock" size={30} /></span>
       <h2>Nur für Eltern</h2>
-      <p className="muted">Gib die Eltern-PIN ein. Danach ist dieses Gerät {st.minutes} Minuten entsperrt.</p>
+      <p className="muted">{inline ? "Weitere Einstellungen (Fächer, PIN, Fortschritt) sind gesperrt. " : ""}Gib die Eltern-PIN ein. Danach ist dieses Gerät {st.minutes} Minuten entsperrt.</p>
       <input className="answer-input pin-input" type="password" inputMode="numeric" autoComplete="off" autoFocus maxLength={8} placeholder="PIN" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} />
       {err && <p className="error">{err}</p>}
       <div className="row gap center">
-        <a className="btn" href="#/">Zurück</a>
+        {!inline && <a className="btn" href="#/">Zurück</a>}
         <button className="btn primary" type="submit" disabled={pin.length < 4}>Entsperren</button>
       </div>
     </form>
