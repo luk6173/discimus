@@ -658,3 +658,4 @@ a.pill:hover { border-color: var(--accent); }
 .week-xp { font-size: 0.75rem; font-weight: 800; color: var(--muted); }
 .week-lbl { font-size: 0.72rem; color: var(--muted); }
 .week-goal { margin-bottom: 1rem; }
+.icon-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }

@@ -76,7 +76,7 @@ export function WhoPicker() {
             <button key={u.id} className={"who-user" + (u.id === last ? " last" : "")} onClick={() => choose(u.id)}>
               <span className="avatar big" style={{ ["--c" as string]: u.color }}>{u.name.charAt(0).toUpperCase()}</span>
               <strong>{u.name}</strong>
-              {u.id === last && <small>zuletzt</small>}
+              {u.isParent ? <small>Elternteil</small> : u.id === last && <small>zuletzt</small>}
             </button>
           ))}
         </div>

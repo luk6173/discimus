@@ -64,6 +64,7 @@ export function Parent() {
       <p className="muted">Wochenziel in XP pro Kind (Woche von Montag bis Sonntag). Die Kinder sehen den Balken bei «Mein Fortschritt». Serien-Boni zählen nicht mit.</p>
       {!pinSet && <p className="card notice"><Ic name="lock" size={16} /> Es ist noch keine Eltern-PIN gesetzt, alle können alles ändern. Du legst sie unter <a href="#/settings">Einstellungen</a> fest.</p>}
 
+      {ov.users.length === 0 && <p className="card notice">Alle Profile sind als Elternteil markiert. Markiere unter Einstellungen «Wer lernt?» mindestens ein Kind-Profil (Schloss aus).</p>}
       {ov.users.map((u) => {
         const now = u.weeks[u.weeks.length - 1];
         const pct = u.goal ? Math.min(100, Math.round((now.xp / u.goal) * 100)) : 0;

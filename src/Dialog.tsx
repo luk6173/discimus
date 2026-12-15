@@ -7,11 +7,20 @@ type Pending = Opts & { resolve: (v: string | boolean | null) => void };
 let open: ((p: Pending) => void) | null = null;
 
 /** Eigene Popups statt Browser-Dialogen: `await confirmDialog({...})` → true/false, `await promptDialog({...})` → Text oder null. */
-export const confirmDialog = (o: Omit<Opts, "input">) => new Promise<boolean>((resolve) => open?.({ ...o, resolve: (v) => resolve(v === true) }) ?? resolve(false));
+/** Zeigt das Popup; false, wenn die Oberfläche noch nicht bereit ist (dann gilt „abgebrochen“). */
+const show = (p: Pending): boolean => {
+  if (!open) return false;
+  open(p);
+  return true;
+};
+export const confirmDialog = (o: Omit<Opts, "input">) =>
+  new Promise<boolean>((resolve) => {
+    if (!show({ ...o, resolve: (v) => resolve(v === true) })) resolve(false);
+  });
 export const promptDialog = (o: Omit<Opts, "input"> & { value?: string; placeholder?: string; secret?: boolean }) =>
-  new Promise<string | null>((resolve) =>
-    open?.({ ...o, input: { value: o.value ?? "", placeholder: o.placeholder, secret: o.secret }, resolve: (v) => resolve(typeof v === "string" ? v : null) }) ?? resolve(null),
-  );
+  new Promise<string | null>((resolve) => {
+    if (!show({ ...o, input: { value: o.value ?? "", placeholder: o.placeholder, secret: o.secret }, resolve: (v) => resolve(typeof v === "string" ? v : null) })) resolve(null);
+  });
 
 /** Einmal in der App einbinden. */
 export function DialogHost() {

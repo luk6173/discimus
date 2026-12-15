@@ -101,7 +101,9 @@ const COLORS = ["#ef5a33", "#14a394", "#8b6cf0", "#4f9dff", "#e0a100", "#d9488f"
 
 app.get("/api/stats", async (req) => statsFor(userOf(req)));
 
-app.get("/api/users", async () => db.prepare(`SELECT id, name, color FROM users ORDER BY id`).all());
+app.get("/api/users", async () =>
+  (db.prepare(`SELECT id, name, color, is_parent FROM users ORDER BY id`).all() as { id: number; name: string; color: string; is_parent: number }[]).map(({ is_parent, ...u }) => ({ ...u, isParent: !!is_parent })),
+);
 
 app.post("/api/users", async (req, reply) => {
   const name = String((req.body as { name?: string })?.name ?? "").trim().slice(0, 30);
@@ -114,9 +116,14 @@ app.post("/api/users", async (req, reply) => {
 
 app.put("/api/users/:id", async (req, reply) => {
   const id = Number((req.params as { id: string }).id);
-  const name = String((req.body as { name?: string })?.name ?? "").trim().slice(0, 30);
-  if (!name) return reply.code(400).send({ error: "Bitte einen Namen eingeben." });
-  db.prepare(`UPDATE users SET name = ? WHERE id = ?`).run(name, id);
+  if (!userExists(id)) return reply.code(404).send({ error: "Profil nicht gefunden." });
+  const b = (req.body ?? {}) as { name?: string; isParent?: boolean };
+  if (b.name !== undefined) {
+    const name = String(b.name).trim().slice(0, 30);
+    if (!name) return reply.code(400).send({ error: "Bitte einen Namen eingeben." });
+    db.prepare(`UPDATE users SET name = ? WHERE id = ?`).run(name, id);
+  }
+  if (b.isParent !== undefined) db.prepare(`UPDATE users SET is_parent = ? WHERE id = ?`).run(b.isParent ? 1 : 0, id);
   return { ok: true };
 });
 

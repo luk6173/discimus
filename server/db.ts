@@ -114,6 +114,7 @@ for (const col of [
   `ALTER TABLE units ADD COLUMN grammar_error TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE units ADD COLUMN due_date TEXT`,
   `ALTER TABLE units ADD COLUMN start_date TEXT`,
+  `ALTER TABLE users ADD COLUMN is_parent INTEGER NOT NULL DEFAULT 0`,
 ]) {
   try {
     db.exec(col);

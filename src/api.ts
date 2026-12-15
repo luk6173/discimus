@@ -13,7 +13,7 @@ export type Settings = {
   voices: { id: string; label: string; desc: string; country: "gb" | "us" | "sct" | "de" | "fr" | "it"; lang: "en" | "de" | "fr" | "it"; available: boolean }[];
 };
 
-export type User = { id: number; name: string; color: string };
+export type User = { id: number; name: string; color: string; isParent: boolean };
 
 /** Aktives Profil dieses Geräts (kein Login: nur eine Auswahl, im Browser gemerkt). */
 export const userStore = {
@@ -150,6 +150,7 @@ export const api = {
   users: () => req<User[]>(`/api/users`),
   addUser: (name: string) => req<User>(`/api/users`, json({ name })),
   renameUser: (id: number, name: string) => req<{ ok: true }>(`/api/users/${id}`, { ...json({ name }), method: "PUT" }),
+  setParentFlag: (id: number, isParent: boolean) => req<{ ok: true }>(`/api/users/${id}`, { ...json({ isParent }), method: "PUT" }),
   deleteUser: (id: number) => req<{ ok: true }>(`/api/users/${id}`, { method: "DELETE" }),
   settings: () => req<Settings>(`/api/settings`),
   saveSettings: (b: { voice?: string; slow?: boolean; weekendPause?: boolean; subjects?: string[]; books?: Record<string, string> }) => req<{ voice: string; slow: boolean; enabled: string[] }>(`/api/settings`, { ...json(b), method: "PUT" }),

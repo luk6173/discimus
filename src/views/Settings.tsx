@@ -117,8 +117,11 @@ export function Settings() {
             <button className="user-main" onClick={() => pick(u.id)}>
               <span className="avatar" style={{ ["--c" as string]: u.color }}>{u.name.charAt(0).toUpperCase()}</span>
               <strong>{u.name}</strong>
+              {u.isParent && <small className="muted">Elternteil</small>}
               {u.id === current && <span className="voice-check"><Ic name="check" size={18} stroke={3} /></span>}
             </button>
+            <button className={"icon-btn" + (u.isParent ? " on" : "")} aria-pressed={u.isParent} aria-label="Elternteil" title={u.isParent ? "Elternteil (Klicken zum Ändern)" : "Als Elternteil markieren"}
+              onClick={async () => { await api.setParentFlag(u.id, !u.isParent); await loadUsers(); }}><Ic name="lock" size={15} /></button>
             <button className="icon-btn" aria-label="Umbenennen" title="Umbenennen" onClick={() => rename(u)}><Ic name="pencil" size={15} /></button>
             {users.length > 1 && (
               <button className="icon-btn" aria-label="Löschen" title="Profil löschen" onClick={() => removeUser(u)}><Ic name="trash" size={15} /></button>
@@ -130,6 +133,7 @@ export function Settings() {
           <button className="btn small primary" type="submit" disabled={!newName.trim()}><Ic name="plus" size={15} /> Anlegen</button>
         </form>
       </div>
+      <p className="muted small">Das Schloss markiert ein Profil als Elternteil: Es bekommt kein Wochenziel und erscheint nicht im Eltern-Bereich, lernen kann es trotzdem. Die Eltern-PIN schützt unabhängig vom Profil.</p>
       <p className="muted small">Kein Passwort nötig: Das Profil gilt für dieses Gerät. XP, Streak und Lernfortschritt gehören zum gewählten Profil, die Einheiten und Stimmen sind für alle gleich.</p>
 
       <h2>Fächer</h2>
