@@ -1,9 +1,7 @@
 import type { Draft } from "../shared/types";
 import { subjectOrDefault, type SubjectConfig } from "../shared/subjects";
 import { getSetting } from "./db";
-
-const BASE = (process.env.DEEPSEEK_BASE_URL ?? "https://api.deepseek.com").replace(/\/+$/, "");
-const MODEL = process.env.DEEPSEEK_MODEL ?? "deepseek-flash";
+import { complete } from "./llm";
 
 const JSON_SHAPE = `Antworte ausschliesslich mit einem JSON-Objekt dieser Form:
 {"title": string, "vocab": [{"en": string, "de": string, "example": string?}], "grammar": [{"rule": string, "examples": string[]}], "texts": [{"title": string?, "text": string}], "exercises": [{"prompt": string, "answer": string}]}`;
@@ -82,37 +80,20 @@ function parseJson(content: string): unknown {
   return JSON.parse(cleaned);
 }
 
-/** Einfacher Text-Aufruf mit JSON-Antwort (ohne Bilder, ohne Denkphase). */
+/** Einfacher Text-Aufruf mit JSON-Antwort (ohne Bilder). */
 export async function chatJson(system: string, user: string, maxTokens = 8000): Promise<unknown> {
-  const key = process.env.DEEPSEEK_API_KEY;
-  if (!key) throw new Error("DEEPSEEK_API_KEY fehlt");
-  const res = await fetch(`${BASE}/chat/completions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({
-      model: MODEL,
-      temperature: 0.4,
-      thinking: { type: "disabled" },
-      max_tokens: maxTokens,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: user },
-      ],
-    }),
-    signal: AbortSignal.timeout(180_000),
-  });
-  if (!res.ok) throw new Error(`DeepSeek ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const json: any = await res.json();
-  const text: string = json?.choices?.[0]?.message?.content ?? "";
-  if (!text) throw new Error(`Leere Antwort vom Modell (Grund: ${json?.choices?.[0]?.finish_reason ?? "unbekannt"})`);
+  const text = await complete(
+    [
+      { role: "system", content: system },
+      { role: "user", content: user },
+    ],
+    { temperature: 0.4, maxTokens },
+  );
   return parseJson(text);
 }
 
 export async function analyzeImages(images: { mime: string; data: Buffer }[], subject = "english"): Promise<Draft> {
-  const key = process.env.DEEPSEEK_API_KEY;
-  if (!key) throw new Error("DEEPSEEK_API_KEY fehlt");
-
+  const cfg = subjectOrDefault(subject);
   const content: unknown[] = [
     { type: "text", text: `Analysiere diese ${images.length} Buchseite(n) und erstelle den Lernstoff.` },
     ...images.map((img) => ({
@@ -120,36 +101,12 @@ export async function analyzeImages(images: { mime: string; data: Buffer }[], su
       image_url: { url: `data:${img.mime};base64,${img.data.toString("base64")}`, detail: "high" },
     })),
   ];
-
-  const res = await fetch(`${BASE}/chat/completions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({
-      model: MODEL,
-      temperature: 0.2,
-      // Das Modell denkt sonst vor der Antwort; bei dichten Seiten frisst das max_tokens und content bleibt leer.
-      thinking: { type: process.env.DEEPSEEK_THINKING === "1" ? "enabled" : "disabled" },
-      max_tokens: 16000,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: systemPrompt(subjectOrDefault(subject), getSetting(`book_${subject}`) ?? subjectOrDefault(subject).defaultBook) },
-        { role: "user", content },
-      ],
-    }),
-    signal: AbortSignal.timeout(180_000),
-  });
-
-  if (!res.ok) {
-    const body = (await res.text()).slice(0, 300);
-    throw new Error(`DeepSeek ${res.status}: ${body}`);
-  }
-  const json: any = await res.json();
-  const text: string = json?.choices?.[0]?.message?.content ?? "";
-  if (!text) {
-    const reason = json?.choices?.[0]?.finish_reason ?? "unbekannt";
-    const refusal = json?.choices?.[0]?.message?.refusal;
-    console.error("DeepSeek leere Antwort:", JSON.stringify({ reason, usage: json?.usage, refusal }).slice(0, 400));
-    throw new Error(`Leere Antwort vom Modell (Grund: ${reason}${refusal ? `, ${String(refusal).slice(0, 120)}` : ""}). Bitte nochmal versuchen oder weniger Seiten auf einmal senden.`);
-  }
+  const text = await complete(
+    [
+      { role: "system", content: systemPrompt(cfg, getSetting(`book_${subject}`) ?? cfg.defaultBook) },
+      { role: "user", content },
+    ],
+    { vision: true, temperature: 0.2, maxTokens: 16000 },
+  );
   return normalizeDraft(parseJson(text));
 }

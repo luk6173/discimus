@@ -28,8 +28,9 @@ Die französische Stimme „Tom“ (AGPL-3.0) ist bewusst nicht enthalten.
 
 ## KI-Dienst
 
-Foto-Analyse und Aufgaben-Erzeugung nutzen die API von [DeepSeek](https://www.deepseek.com). Es gelten deren
-Nutzungsbedingungen. Die Fotos der Buchseiten werden dorthin gesendet.
+Foto-Analyse und Aufgaben-Erzeugung nutzen einen KI-Anbieter mit OpenAI-kompatibler Schnittstelle, den du selbst in der `.env`
+einträgst (Standard-Voreinstellung: [DeepSeek](https://www.deepseek.com)). Es gelten die Nutzungsbedingungen des gewählten
+Anbieters. Die Fotos der Buchseiten werden dorthin gesendet. Es ist kein Dienst und kein Schlüssel im Repository enthalten.
 
 ## Bibliotheken
 

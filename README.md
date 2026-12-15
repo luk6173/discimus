@@ -10,7 +10,7 @@ Discimus ist eine Untermarke von [Adjuvo](https://adjuvo.ch).
 
 ## Was sie kann
 
-- **Fotos zu Lernstoff:** Seiten per Handy-Kamera oder Mediathek hochladen (auch per QR-Code vom Computer aus). Eine KI liest
+- **Fotos zu Lernstoff:** Seiten per Handy-Kamera oder Mediathek hochladen (auch per QR-Code vom Computer aus). Ein KI-Modell liest
   Begriffe, Merkwissen, Texte und Aufgaben. Vor dem Speichern kann man alles korrigieren.
 - **Fächer nach Lehrplan 21:** Alle Fachbereiche der Sekundarstufe I (Deutsch, Englisch, Französisch, Italienisch, Mathematik,
   Natur und Technik, RZG, WAH, ERG, Gestalten, Musik, Sport, Medien und Informatik, Berufliche Orientierung). Welche
@@ -23,24 +23,72 @@ Discimus ist eine Untermarke von [Adjuvo](https://adjuvo.ch).
 - **Sprachausgabe lokal:** Englisch mit Kokoro, Deutsch, Französisch und Italienisch mit Piper. Läuft im Container,
   ohne dass Texte das Gerät verlassen.
 
-## Datenschutz
+## Voraussetzungen
 
-- Die **Fotos** werden nicht gespeichert, sie gehen für die Analyse an die DeepSeek-API (siehe `NOTICE.md`). Wer das nicht
-  will, kann den Dienst in `server/analyze.ts` austauschen.
-- Alles andere (Einheiten, Fortschritt, Audio) liegt lokal in einer SQLite-Datei und einem Docker-Volume.
+| Was | Wofür | Hinweis |
+|---|---|---|
+| **Docker** mit Compose v2 (`docker compose`) | Bauen und Betrieb | Docker Desktop oder Docker Engine |
+| **x86-64-Rechner** (Intel/AMD) | Sprachausgabe | Das Image lädt Piper und ONNX Runtime für `linux/amd64`. Auf Apple-Silicon und ARM ist es **nicht getestet**; es liefe nur mit Emulation (`--platform linux/amd64`), langsam. |
+| **Arbeitsspeicher** | Betrieb | etwa 1 GB für den Container (die englische Sprachausgabe belegt ca. 0,5 GB); beim Bauen mehr |
+| **Speicherplatz** | Image und Sprachmodelle | etwa 2 GB für das Image, beim Bauen kurzzeitig 5 GB und mehr |
+| **Internet beim Bauen** | Sprachmodelle laden | von Hugging Face und GitHub (einmalig); danach läuft die Sprachausgabe lokal |
+| **Zugang zu einem KI-Modell mit Bildverständnis** | Foto-Analyse und Aufgaben | API-Schlüssel oder ein lokaler Server, siehe unten |
+| **Browser** | Nutzung | aktueller Chrome, Safari, Firefox oder Edge |
+| **HTTPS** | Kamera am Handy | Browser geben die Kamera nur über HTTPS frei, z. B. mit Tailscale Serve oder einem Reverse-Proxy |
+| **Node.js 22.13 oder neuer** | nur zum Entwickeln | die App nutzt `node:sqlite`; für den Betrieb im Container nicht nötig |
+
+Gedacht ist der Betrieb in einem privaten Netz (siehe „Datenschutz und Sicherheit“).
+
+## KI-Anbieter
+
+Discimus braucht ein KI-Modell für zwei Aufgaben: die **Fotos der Buchseiten lesen** (Vision) und daraus **Übungen erzeugen**
+(Text). Es nutzt die verbreitete OpenAI-kompatible Schnittstelle (`/chat/completions`), jeder Anbieter mit dieser
+Schnittstelle funktioniert grundsätzlich. Eingestellt wird er in der `.env`:
+
+| Variable | Bedeutung |
+|---|---|
+| `LLM_API_KEY` | Schlüssel des Anbieters (bei lokalen Servern leer lassen) |
+| `LLM_BASE_URL` | Adresse der Schnittstelle, ohne `/chat/completions` |
+| `LLM_MODEL` | Modell für Text (Übungen) |
+| `LLM_VISION_MODEL` | optional: anderes Modell für Fotos, Standard ist `LLM_MODEL` |
+| `LLM_JSON_MODE` | `off`, wenn der Anbieter keinen JSON-Modus kennt |
+
+Beispiele für `LLM_BASE_URL` (Modellnamen und Preise findest du beim Anbieter; das Modell **muss Bilder verstehen**):
+
+| Anbieter | `LLM_BASE_URL` |
+|---|---|
+| DeepSeek (Standard, **getestet**) | `https://api.deepseek.com`, Modell `deepseek-flash` |
+| OpenAI | `https://api.openai.com/v1` |
+| Google Gemini (OpenAI-kompatibler Zugang) | `https://generativelanguage.googleapis.com/v1beta/openai` |
+| Mistral | `https://api.mistral.ai/v1` |
+| OpenRouter (viele Modelle über einen Zugang) | `https://openrouter.ai/api/v1` |
+| Lokal mit Ollama oder LM Studio | `http://host.docker.internal:11434/v1` (Ollama), ein Vision-Modell nötig |
+
+Nur DeepSeek wurde bisher getestet. Die Adressen der anderen Anbieter habe ich **nicht ausprobiert**, bitte gegen deren
+Dokumentation prüfen. Rückmeldungen sind willkommen. Mit einem Mock-Server ist geprüft, dass nur Standardfelder gesendet werden
+(`thinking` nur bei DeepSeek, der JSON-Modus ist abschaltbar, lokale Server laufen ohne Schlüssel). Die Qualität der
+Texterkennung hängt vom Modell ab, vergleiche am besten mit echten Seiten.
+Ein lokales Vision-Modell braucht viel Rechenleistung. Auf einem Rechner ohne Grafikkarte dauert eine Seite mehrere Minuten.
+Unter Linux erreicht der Container den Rechner über `host.docker.internal` nur mit `extra_hosts: ["host.docker.internal:host-gateway"]`
+in der `compose.yaml`.
+
+## Datenschutz und Sicherheit
+
+- Die **Fotos** werden nicht gespeichert. Sie gehen für die Analyse an den von dir konfigurierten KI-Anbieter. Wähle den Anbieter
+  danach, wo deine Daten verarbeitet werden sollen, oder nutze ein lokales Modell.
+- Alles andere (Einheiten, Fortschritt, Audio) liegt lokal in einer SQLite-Datei und einem Docker-Volume. Die Sprachausgabe
+  läuft im Container.
 - **Es gibt bewusst keinen Login.** Betreibe die App nur in einem privaten Netz (z. B. Heimnetz oder Tailscale), nicht offen im
-  Internet. Jeder, der die Adresse erreicht, kann Profile und Einheiten verändern und löst Kosten bei der KI aus
+  Internet. Jeder, der die Adresse erreicht, kann Profile und Einheiten verändern und löst Kosten beim KI-Anbieter aus
   (begrenzt durch `DAILY_ANALYSIS_LIMIT`).
 
 ## Starten
 
-Auf GitHub liegt nur der Quellcode. Es gibt keine fertigen Docker-Images, man baut sie selbst (siehe unten).
-
-Voraussetzungen: Docker mit Compose und ein DeepSeek-API-Schlüssel.
+Auf GitHub liegt nur der Quellcode. Es gibt keine fertigen Docker-Images, man baut sie selbst.
 
 ```sh
-cp .env.example .env        # DEEPSEEK_API_KEY eintragen
-docker compose build        # lädt Sprachmodelle (ca. 1,5 GB), dauert beim ersten Mal
+cp .env.example .env        # LLM_API_KEY eintragen (und bei Bedarf Anbieter und Modell)
+docker compose build        # lädt die Sprachmodelle, dauert beim ersten Mal einige Minuten
 docker compose up -d
 open http://127.0.0.1:3000
 ```
@@ -50,9 +98,10 @@ oder einem Reverse-Proxy mit Zertifikat. `PUBLIC_URL` in der `.env` bestimmt die
 
 ## Konfiguration (`.env`)
 
+Alle Einstellungen mit Erklärung stehen in `.env.example`. Dazu kommen die KI-Variablen (siehe oben):
+
 | Variable | Bedeutung |
 |---|---|
-| `DEEPSEEK_API_KEY` | Schlüssel für Foto-Analyse und Aufgaben |
 | `DAILY_ANALYSIS_LIMIT` | Analysen pro Tag (Standard 40) |
 | `PUBLIC_URL` | Adresse für QR-Codes (leer = Adresse des Browsers) |
 | `HOST_PORT` | Port auf dem Rechner (Standard 3000, nur 127.0.0.1) |
