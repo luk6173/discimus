@@ -56,7 +56,8 @@ export type UnitDetail = Draft & {
   grammarStatus: GrammarStatus;
   grammarError: string;
   grammarTopics: { topic: string; count: number }[];
-  exerciseKinds: { truefalse: number; order: number };
+  exerciseKinds: { truefalse: number; order: number; classify: number };
+  doneModes: string[]; // Lernmodi dieser Einheit, die das Profil schon mit mindestens 60 % abgeschlossen hat
 };
 
 /** Neuer Serientag erreicht (days = Länge der Serie); bonus > 0, wenn ein Meilenstein dazukommt. */
@@ -81,7 +82,10 @@ export type Stats = {
   recent: { subject: string; mode: string; total: number; correct: number; xp: number; ts: string }[];
 };
 
-export type StudyMode = "flash" | "quiz" | "type" | "listen" | "cloze" | "grammar" | "memory" | "dictation" | "truefalse" | "order";
+export type StudyMode = "flash" | "quiz" | "type" | "listen" | "cloze" | "grammar" | "memory" | "dictation" | "truefalse" | "order" | "match" | "classify" | "scramble" | "guess";
+
+/** Teil eines Satzes zum Einfärben: `l` ist die richtige Kategorie oder null (nicht gefragt). */
+export type Segment = { t: string; l: string | null };
 
 export type GrammarStatus = "pending" | "generating" | "ready" | "none" | "error";
 
@@ -89,7 +93,7 @@ export type GrammarItem = {
   id: number;
   unit_id: number;
   topic: string;
-  type: "gap" | "choice" | "question" | "order"; // question: Frage zu einem Textausschnitt (Kontext in `hint`)
+  type: "gap" | "choice" | "question" | "order" | "classify"; // question: Frage zu einem Textausschnitt (Kontext in `hint`)
   prompt: string;
   hint: string;
   options: string[];

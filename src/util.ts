@@ -115,6 +115,11 @@ export const modeLabel: Record<string, string> = {
   memory: "Memory",
   dictation: "Diktat",
   truefalse: "Richtig oder falsch",
+  match: "Zuordnen",
+  classify: "Einfärben",
+  scramble: "Buchstabensalat",
+  guess: "Wörter-Raten",
+  trainer: "Rechentrainer",
   order: "Reihenfolge",
 };
 
@@ -284,5 +289,16 @@ const mathNorm = (s: string) => s.toLowerCase().replace(/[−–]/g, "-").replac
 export function matchesMath(input: string, expected: string): boolean {
   const got = mathNorm(input);
   if (!got) return false;
-  return expected.split(/\s\/\s/).map(mathNorm).some((alt) => alt === got);
+  const isNum = (v: string) => /^-?\d+(\.\d+)?$/.test(v);
+  return expected.split(/\s\/\s/).map(mathNorm).some((alt) => alt === got || (isNum(alt) && isNum(got) && Math.abs(Number(alt) - Number(got)) < 1e-9));
+}
+
+// ---- Wortspiele (Buchstabensalat, Wörter-Raten) ----
+/** Grossbuchstaben ohne Akzente: „é“ zählt beim Raten wie „e“. */
+export const fold = (c: string) => c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "s").toUpperCase();
+/** Begriffe, die sich als Wortspiel eignen: nur Buchstaben, Leerzeichen, Bindestrich; 3 bis 16 Buchstaben. */
+export function wordGameTerm(term: string): string | null {
+  const t = term.replace(/^to\s+/i, "").trim();
+  const letters = [...t].filter((c) => /\p{L}/u.test(c)).length;
+  return /^[\p{L}\- ']+$/u.test(t) && letters >= 3 && letters <= 16 ? t : null;
 }

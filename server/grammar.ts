@@ -26,17 +26,18 @@ const SYSTEM_DE = `Du erstellst Übungsaufgaben für Deutsch aus dem Lernstoff e
 Vorgehen:
 1. Erkenne, welche Themen im Lernstoff tatsächlich vorkommen (Merkwissen, Beispielsätze, Texte, Übungen, Begriffe). Typische Themen: Fälle (Nominativ, Akkusativ, Dativ, Genitiv; Fragen wer/was, wen/was, wem, wessen), Wortarten (Nomen, Verben, Adjektive, Pronomen, Artikel, Präpositionen, Konjunktionen), Zeiten (Präsens, Präteritum, Perfekt, Plusquamperfekt, Futur), Satzglieder (Subjekt, Prädikat, Objekte, adverbiale Bestimmungen), Satzarten, Haupt- und Nebensatz, wörtliche Rede und Satzzeichen, Komma, Rechtschreibung (das/dass, Gross-/Kleinschreibung, Dehnung, Schärfung/Doppelkonsonant, ie, s-Laute, ä/e, äu/eu), Wortbildung (Wortfamilien, Zusammensetzungen, Vor- und Nachsilben), Textverständnis.
 2. Nimm nur Themen, die im Lernstoff erkennbar sind. Erfinde keine Themen. Ist nichts erkennbar, antworte {"topics": []}.
-3. Pro Thema 5 bis 8 Aufgaben, höchstens 5 Themen. Mische die Typen: etwa 50% "gap", 30% "choice", 20% "question" (Fragen zum Text nur, wenn ein Text vorhanden ist).
+3. Pro Thema 5 bis 8 Aufgaben, höchstens 5 Themen. Mische die Typen: etwa 50% "gap", 30% "choice", 20% "question" (Fragen zum Text nur, wenn ein Text vorhanden ist). Zusätzlich pro passendem Thema 1 bis 2 Aufgaben vom Typ "classify" (Einfärben), vor allem bei Fällen, Wortarten und Satzgliedern.
 
 Regeln:
 - Schweizer Rechtschreibung: kein ß, immer "ss" ("Strasse", "heissen"). Gross-/Kleinschreibung und Umlaute korrekt.
 - Kurze, alltagsnahe Sätze für Jugendliche; nutze nach Möglichkeit Wörter und Themen der Einheit.
 - gap/choice: genau EINE Lücke "___" pro Satz, genau eine richtige Lösung. gap: "hint" nennt, was gesucht ist, z. B. "(Dativ)", "(Präteritum von gehen)", "(das oder dass)", sonst leer. "answer" nennt nur das, was in die Lücke gehört, mehrere akzeptierte Schreibweisen getrennt durch " / ". choice: "options" mit 3 bis 4 Möglichkeiten, die richtige davon exakt gleich wie "answer"; falsche Möglichkeiten sind typische Fehler.
 - question: Frage zu einem Textausschnitt. "hint" enthält den Textausschnitt (1 bis 3 Sätze, wörtlich aus dem Text der Einheit), "prompt" die Frage (ohne "___"), "options" 3 bis 4 Antworten, die richtige davon exakt gleich wie "answer".
+- classify (Einfärben): ein kurzer Satz (4 bis 12 Wörter) wird in Teile zerlegt, die der Lernende einer Kategorie zuordnet. "prompt" ist die Anweisung (z. B. "Färbe die Fälle ein." oder "Markiere die Wortarten."), "options" enthält 2 bis 4 Kategorien (z. B. ["Nominativ","Akkusativ","Dativ","Genitiv"] oder ["Nomen","Verb","Adjektiv"]), "answer" bleibt leer, stattdessen steht in "segments" die Zerlegung in Reihenfolge: [{"t": "Der Hund", "l": "Nominativ"}, {"t": "gibt", "l": null}, ...]. "t" ist ein Wort oder eine Wortgruppe (bei Fällen ganze Nominalgruppen wie "dem kleinen Kind"), "l" die richtige Kategorie oder null für Teile, nach denen nicht gefragt wird. Es müssen mindestens 2 Teile eine Kategorie haben. Alle Teile zusammen ergeben genau den Satz.
 - "explanation": ein kurzer Satz mit der Regel oder der Begründung (z. B. "Nach «wegen» steht der Genitiv: wegen des Regens.").
 
 Antworte ausschliesslich mit JSON:
-{"topics": [{"topic": string (Name des Themas), "items": [{"type": "gap"|"choice"|"question", "prompt": string, "hint": string, "options": string[], "answer": string, "explanation": string}]}]}`;
+{"topics": [{"topic": string (Name des Themas), "items": [{"type": "gap"|"choice"|"question"|"classify", "prompt": string, "hint": string, "options": string[], "answer": string, "explanation": string}]}]}`;
 
 /** Sachfächer (Mathematik, Natur und Technik, RZG, …): Begriffe, Aussagen, Reihenfolgen, Rechen- und Wissensfragen. */
 const systemSach = (label: string, focus: string, book: string) => `Du erstellst Übungsaufgaben für das Fach ${label} aus dem Lernstoff einer Buch-Einheit${book ? ` (Lehrmittel "${book}")` : ""} (7. Klasse, Schweiz, Lehrplan 21). Typische Themen des Fachs: ${focus}.
@@ -71,7 +72,8 @@ function systemFor(cfg: SubjectConfig, book: string): string {
     .replace("Regeln für die Aufgaben:", `Regeln für die Aufgaben:\n- Die Aufgaben stehen in der Fremdsprache ${cfg.langName}; die Beispiele unten sind englisch und dienen nur als Muster. Erklärungen schreibst du auf Deutsch.`);
 }
 
-type RawItem = { type?: string; prompt?: string; hint?: string; options?: unknown; answer?: string; explanation?: string };
+type RawItem = {
+  segments?: unknown; type?: string; prompt?: string; hint?: string; options?: unknown; answer?: string; explanation?: string };
 const s = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
 export type GrammarStatus = "pending" | "generating" | "ready" | "none" | "error";
@@ -96,7 +98,7 @@ function buildInput(unitId: number): string | null {
   });
 }
 
-function normalize(raw: any): { topic: string; type: "gap" | "choice" | "question" | "order"; prompt: string; hint: string; options: string[]; answer: string; explanation: string }[] {
+export function normalize(raw: any): { topic: string; type: "gap" | "choice" | "question" | "order" | "classify"; prompt: string; hint: string; options: string[]; answer: string; explanation: string }[] {
   const out: ReturnType<typeof normalize> = [];
   for (const t of Array.isArray(raw?.topics) ? raw.topics : []) {
     const topic = s(t?.topic);
@@ -104,7 +106,21 @@ function normalize(raw: any): { topic: string; type: "gap" | "choice" | "questio
     for (const it of (Array.isArray(t?.items) ? t.items : []) as RawItem[]) {
       const prompt = s(it.prompt);
       let answer = s(it.answer);
-      const type = it.type === "choice" ? "choice" : it.type === "question" ? "question" : it.type === "order" ? "order" : "gap";
+      const type = it.type === "choice" ? "choice" : it.type === "question" ? "question" : it.type === "order" ? "order" : it.type === "classify" ? "classify" : "gap";
+      if (type === "classify") {
+        // Einfärben: Zerlegung in Teile mit Kategorie; Satz = alle Teile zusammen
+        const labels = Array.from(new Set((Array.isArray(it.options) ? it.options : []).map(s).filter(Boolean)));
+        const segs = (Array.isArray(it.segments) ? it.segments : [])
+          .map((x: any) => ({ t: s(x?.t), l: x?.l == null || x.l === "" ? null : s(x.l) }))
+          .filter((x) => x.t);
+        const ok =
+          labels.length >= 2 && labels.length <= 5 && segs.length >= 3 && segs.length <= 16 &&
+          segs.every((x) => x.t.length <= 40 && (x.l === null || labels.includes(x.l))) &&
+          segs.filter((x) => x.l).length >= 2;
+        if (!prompt || !ok) continue;
+        out.push({ topic, type, prompt, hint: "", options: labels, answer: JSON.stringify(segs), explanation: s(it.explanation) });
+        continue;
+      }
       if (type === "order") {
         // Reihenfolge: options stehen in der richtigen Reihenfolge; der Client mischt sie
         const opts = (Array.isArray(it.options) ? it.options : []).map(s).filter(Boolean);
@@ -115,7 +131,9 @@ function normalize(raw: any): { topic: string; type: "gap" | "choice" | "questio
       if (!prompt || !answer) continue;
       if (type === "question") {
         if (!s(it.hint) || prompt.includes("___")) continue; // Frage braucht einen Textausschnitt und keine Lücke
-      } else if (prompt.split("___").length !== 2) continue; // genau eine Lücke
+      } else if (type === "gap" ? prompt.split("___").length !== 2 : prompt.split("___").length > 2) {
+        continue; // Lücken-Aufgabe: genau eine Lücke; Auswahl: höchstens eine (Aussagen und Fragen haben keine)
+      }
       if (answer.includes("...")) continue;
       let options: string[] = [];
       if (type === "choice" || type === "question") {

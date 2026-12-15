@@ -8,6 +8,7 @@ import { Settings } from "./views/Settings";
 import { WhoPicker } from "./WhoPicker";
 import { DialogHost } from "./Dialog";
 import { NewUnit } from "./views/NewUnit";
+import { Trainer } from "./views/Trainer";
 import { Ic } from "./icons";
 import { LogoFull } from "./Logo";
 import { api, userStore, type User } from "./api";
@@ -117,6 +118,7 @@ export function App() {
   if (inSettings) view = <Settings />;
   else if (inStats) view = <Progress />;
   else if (page === "new") view = <NewUnit subject={subject} />;
+  else if (page === "trainer") view = <Trainer subject={subject} />;
   else if (page === "upload") view = <Upload key={key} subject={subject} unitId={params.get("unit") ? Number(params.get("unit")) : null} />;
   else if (page === "unit" && parts[2]) view = <UnitView subject={subject} id={Number(parts[2])} />;
   else if (page === "study" && parts[2])

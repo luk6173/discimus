@@ -130,6 +130,18 @@ export function Dashboard({ subject }: { subject: string }) {
         </section>
 
         <aside>
+          {cfg.trainer && (
+            <section>
+              <h2>Rechentrainer</h2>
+              <a className="card grammar-cta" href={`#/${subject}/trainer`}>
+                <span className="tile" style={{ ["--c" as string]: "#0ea5e9" }}><Ic name="calc" size={22} /></span>
+                <span>
+                  <strong>Kopfrechnen und mehr</strong>
+                  <span className="muted small"> Brüche, Prozent, Gleichungen, Formeln: immer neue Aufgaben</span>
+                </span>
+              </a>
+            </section>
+          )}
           {o.grammarItems > 0 && (
             <section>
               <h2>{cfg.exercisesLabel}</h2>

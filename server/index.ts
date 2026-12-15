@@ -272,7 +272,9 @@ app.get("/api/units/:id", async (req, reply) => {
     exerciseKinds: {
       truefalse: (db.prepare("SELECT COUNT(*) AS n FROM grammar_items WHERE unit_id = ? AND type = 'choice' AND options LIKE '%\"Richtig\"%' AND options LIKE '%\"Falsch\"%'").get(id) as { n: number }).n,
       order: (db.prepare("SELECT COUNT(*) AS n FROM grammar_items WHERE unit_id = ? AND type = 'order'").get(id) as { n: number }).n,
+      classify: (db.prepare("SELECT COUNT(*) AS n FROM grammar_items WHERE unit_id = ? AND type = 'classify'").get(id) as { n: number }).n,
     },
+    doneModes: (db.prepare("SELECT DISTINCT mode FROM sessions WHERE user_id = ? AND unit_id = ? AND total > 0 AND correct * 1.0 / total >= 0.6").all(userOf(req), id) as { mode: string }[]).map((r) => r.mode),
     grammarTopics: db.prepare(`SELECT topic, COUNT(*) AS count FROM grammar_items WHERE unit_id = ? GROUP BY topic ORDER BY MIN(id)`).all(id) as UnitDetail["grammarTopics"],
   };
   return out;
@@ -427,7 +429,7 @@ app.post("/api/subjects/:subject/sessions", async (req) => {
   const b = req.body as { mode: string; unitId?: number | null; total: number; correct: number; xp?: number };
   const uid = userOf(req);
   // Memory und Diktat haben keine Karten: XP kommt vom Client, pro Durchgang begrenzt; kein Genauigkeits-Bonus
-  const xpCap = b.mode === "memory" ? 40 : b.mode === "dictation" ? 100 : 0;
+  const xpCap = ["memory", "match", "trainer"].includes(b.mode) ? 40 : b.mode === "dictation" ? 100 : 0;
   const isMemory = xpCap > 0;
   const memoryXp = isMemory ? Math.min(xpCap, Math.max(0, Math.round(Number(b.xp) || 0))) : 0;
   let ev = isMemory ? earn(uid, subject, memoryXp) : null;

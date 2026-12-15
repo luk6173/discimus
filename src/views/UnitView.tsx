@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { go } from "../App";
-import { speak, dueInfo, fmtDue, startInfo, isUpcoming } from "../util";
+import { speak, dueInfo, fmtDue, startInfo, isUpcoming, wordGameTerm } from "../util";
 import { SchedulePicker } from "../DuePicker";
 import { Ic } from "../icons";
 import { confirmDialog, promptDialog } from "../Dialog";
 import type { UnitDetail } from "../../shared/types";
-import { subjectOrDefault } from "../../shared/subjects";
+import { subjectOrDefault, LEARN_PATH } from "../../shared/subjects";
 import { splitSentences } from "../../shared/sentences";
 
 export function UnitView({ subject, id }: { subject: string; id: number }) {
@@ -54,6 +54,8 @@ export function UnitView({ subject, id }: { subject: string; id: number }) {
   const isEmpty = u.cards.length === 0 && u.grammar.length === 0 && u.texts.length === 0;
   const hasCloze = u.cards.some((c) => c.example && c.example.toLowerCase().includes(c.en.replace(/^to\s+/i, "").toLowerCase()));
   const hasSentences = [...u.texts.map((t) => t.text), ...u.cards.map((c) => c.example ?? "")].some((t) => splitSentences(t).length > 0);
+  const singleWords = u.cards.filter((c) => { const w = wordGameTerm(c.en); return !!w && !w.includes(" "); }).length;
+  const wordTerms = u.cards.filter((c) => wordGameTerm(c.en)).length;
   const catalog = {
     flash: { t: "Karteikarten", d: de ? "Begriff ansehen, aufdecken, bewerten" : "Wort ansehen, aufdecken, bewerten", on: hasVocab, icon: "cards" as const, c: "#8b6cf0" },
     quiz: { t: "Multiple Choice", d: de ? "Begriff oder Erklärung wählen" : "Die richtige Übersetzung wählen", on: u.cards.length >= 4, icon: "quiz" as const, c: "#4f9dff" },
@@ -62,6 +64,10 @@ export function UnitView({ subject, id }: { subject: string; id: number }) {
     cloze: { t: "Lückentext", d: "Fehlendes Wort im Satz ergänzen", on: hasCloze, icon: "cloze" as const, c: "#ef5a33" },
     memory: { t: "Memory", d: de ? "Paare finden: Begriff und Erklärung" : "Paare finden: Englisch und Deutsch", on: u.cards.length >= 4, icon: "grid" as const, c: "#2f9e6f" },
     grammar: { t: cfg.exercisesLabel, d: de ? "Fälle, Rechtschreibung, Zeiten und Fragen zum Text" : "Formen, Steigerung und Zeiten üben", on: u.grammarTopics.length > 0, icon: "type" as const, c: "#d9488f" },
+    match: { t: "Zuordnen", d: de ? "Begriffe auf die Erklärung ziehen" : "Wörter auf die Übersetzung ziehen", on: u.cards.length >= 3, icon: "grid" as const, c: "#06b6d4" },
+    scramble: { t: "Buchstabensalat", d: "Buchstaben in die richtige Reihenfolge bringen", on: singleWords >= 3, icon: "type" as const, c: "#a855f7" },
+    guess: { t: "Wörter-Raten", d: "Wort Buchstabe für Buchstabe erraten", on: wordTerms >= 3, icon: "heart" as const, c: "#ec4899" },
+    classify: { t: "Einfärben", d: "Satzteile Fällen oder Wortarten zuordnen", on: u.exerciseKinds.classify > 0, icon: "palette" as const, c: "#f43f5e" },
     truefalse: { t: "Richtig oder falsch", d: "Aussagen beurteilen", on: u.exerciseKinds.truefalse > 0, icon: "listcheck" as const, c: "#0ea5e9" },
     order: { t: "Reihenfolge", d: "In die richtige Reihenfolge bringen", on: u.exerciseKinds.order > 0, icon: "listcheck" as const, c: "#f97316" },
     dictation: { t: "Diktat", d: "Sätze hören und richtig aufschreiben", on: hasSentences, icon: "headphones" as const, c: "#d97706" },
@@ -134,6 +140,38 @@ export function UnitView({ subject, id }: { subject: string; id: number }) {
         </div>
       ) : (
       <>
+      {(() => {
+        const steps = LEARN_PATH[cfg.kind].map((m) => ({ m, ...catalog[m] })).filter((x) => x.on && cfg.modes.includes(x.m));
+        const doneSet = new Set(u.doneModes);
+        const next = steps.find((x) => !doneSet.has(x.m));
+        const doneN = steps.filter((x) => doneSet.has(x.m)).length;
+        if (steps.length < 2) return null;
+        return (
+          <section>
+            <div className="card path">
+              <div className="row between">
+                <h2 style={{ margin: 0 }}>Lernpfad</h2>
+                <span className="muted small">{doneN} von {steps.length} Schritten</span>
+              </div>
+              <div className="path-steps">
+                {steps.map((x, n) => (
+                  <a key={x.m} href={`#/${subject}/study/${x.m}?unit=${u.id}`} className={"path-step" + (doneSet.has(x.m) ? " done" : x === next ? " next" : "")}>
+                    <span className="path-dot">{doneSet.has(x.m) ? <Ic name="check" size={16} stroke={3} /> : n + 1}</span>
+                    <span>{x.t}</span>
+                  </a>
+                ))}
+              </div>
+              {next ? (
+                <a className="btn primary wide" href={`#/${subject}/study/${next.m}?unit=${u.id}`}><Ic name={next.icon} size={18} /> Weiter mit {next.t}</a>
+              ) : (
+                <p className="muted" style={{ margin: "0.8rem 0 0" }}>Alle Schritte geschafft. Wiederholen lohnt sich trotzdem, zum Beispiel mit Memory oder einem Diktat.</p>
+              )}
+              <p className="muted small" style={{ margin: "0.5rem 0 0" }}>Ein Schritt gilt als erledigt, wenn du ihn mit mindestens 60 % geschafft hast.</p>
+            </div>
+          </section>
+        );
+      })()}
+
       <section>
         <h2>Lernen</h2>
         <div className="grid modes">

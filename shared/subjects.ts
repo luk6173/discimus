@@ -27,13 +27,15 @@ export type SubjectConfig = {
   exercisesLabel: string;
   /** Streng prüfen: Gross-/Kleinschreibung, Umlaute (Rechtschreibung) */
   strict: boolean;
+  /** Hat einen Rechentrainer (Aufgaben werden ohne KI erzeugt) */
+  trainer?: boolean;
   /** Typische Themen des Fachs (Lehrplan 21, Zyklus 3): Hinweis für die KI beim Erzeugen von Aufgaben */
   focus: string;
   modes: StudyMode[];
 };
 
-const FOREIGN: StudyMode[] = ["flash", "quiz", "type", "listen", "cloze", "grammar", "truefalse", "memory"];
-const KNOW: StudyMode[] = ["flash", "quiz", "type", "grammar", "truefalse", "order", "memory"];
+const FOREIGN: StudyMode[] = ["flash", "quiz", "match", "type", "listen", "scramble", "guess", "cloze", "grammar", "truefalse", "memory"];
+const KNOW: StudyMode[] = ["flash", "quiz", "match", "type", "scramble", "guess", "grammar", "truefalse", "order", "memory"];
 
 const sach = (c: Partial<SubjectConfig> & Pick<SubjectConfig, "id" | "label" | "color" | "icon" | "focus">): SubjectConfig => ({
   kind: "knowledge",
@@ -69,13 +71,13 @@ export const SUBJECT_LIST: SubjectConfig[] = [
     id: "german", label: "Deutsch", color: "#3b82f6", icon: "type", kind: "german", lang: "de", langName: "Deutsch", speech: true,
     defaultBook: "", termsLabel: "Begriffe", frontLabel: "Begriff", backLabel: "Erklärung", exercisesLabel: "Übungen", strict: true,
     focus: "Fälle, Wortarten, Zeiten, Satzglieder, Satzarten, Haupt- und Nebensatz, wörtliche Rede, Komma, Rechtschreibung, Wortbildung, Textverständnis",
-    modes: ["flash", "quiz", "type", "grammar", "truefalse", "dictation", "memory"],
+    modes: ["flash", "quiz", "match", "type", "scramble", "guess", "grammar", "classify", "truefalse", "dictation", "memory"],
   },
   fremd({ id: "english", label: "Englisch", color: "#ef5a33", lang: "en", langName: "Englisch", defaultBook: "", focus: "Zeiten, Steigerung, Fragen und Verneinung, Modalverben, Präpositionen" }),
   fremd({ id: "french", label: "Französisch", color: "#6366f1", lang: "fr", langName: "Französisch", defaultBook: "", focus: "Artikel, Verben (présent, passé composé), Verneinung, Fragen, Adjektive, Präpositionen" }),
   fremd({ id: "italian", label: "Italienisch", color: "#16a34a", lang: "it", langName: "Italienisch", defaultBook: "", focus: "Artikel, Verben im Präsens, Verneinung, Fragen, Adjektive, Präpositionen" }),
   sach({
-    id: "math", label: "Mathematik", color: "#0ea5e9", icon: "calc", speech: false, termsLabel: "Begriffe und Formeln", frontLabel: "Begriff / Formel", backLabel: "Erklärung / Beispiel", exercisesLabel: "Rechenaufgaben",
+    id: "math", label: "Mathematik", color: "#0ea5e9", icon: "calc", speech: false, trainer: true, termsLabel: "Begriffe und Formeln", frontLabel: "Begriff / Formel", backLabel: "Erklärung / Beispiel", exercisesLabel: "Rechenaufgaben",
     focus: "Brüche, Dezimalzahlen, Prozente, Dreisatz, Terme und Gleichungen, negative Zahlen, Flächen und Volumen, Winkel, Geometrie, Zufall und Wahrscheinlichkeit; Rechenaufgaben mit einer eindeutigen Zahl als Lösung",
   }),
   sach({
@@ -123,3 +125,10 @@ export const SUBJECT_LIST: SubjectConfig[] = [
 export const DEFAULT_ENABLED = ["german", "english"];
 export const subjectConfig = (id: string): SubjectConfig | undefined => SUBJECT_LIST.find((s) => s.id === id);
 export const subjectOrDefault = (id: string): SubjectConfig => subjectConfig(id) ?? SUBJECT_LIST[1];
+
+/** Geführter Lernpfad pro Fachart: die Schritte werden nacheinander vorgeschlagen (nur die mit Material). */
+export const LEARN_PATH: Record<Kind, StudyMode[]> = {
+  foreign: ["flash", "match", "quiz", "type", "grammar"],
+  german: ["flash", "match", "quiz", "grammar", "classify", "dictation"],
+  knowledge: ["flash", "match", "quiz", "grammar", "order"],
+};
