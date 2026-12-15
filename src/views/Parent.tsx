@@ -20,7 +20,7 @@ export function ParentGate({ children, inline }: { children: ReactNode; inline?:
     <form className={"card gate" + (inline ? " inline" : "")} onSubmit={async (e) => { e.preventDefault(); setErr(""); try { await unlockWith(pin); setPin(""); } catch (x) { setErr((x as Error).message); setPin(""); } }}>
       <span className="tile big" style={{ ["--c" as string]: "#ef5a33" }}><Ic name="lock" size={30} /></span>
       <h2>Nur für Eltern</h2>
-      <p className="muted">{inline ? "Weitere Einstellungen (Fächer, PIN, Fortschritt) sind gesperrt. " : ""}Gib die Eltern-PIN ein. Danach ist dieses Gerät {st.minutes} Minuten entsperrt.</p>
+      <p className="muted">{inline ? "Die weiteren Einstellungen sind gesperrt. " : ""}Gib die Eltern-PIN ein. Danach ist dieses Gerät {st.minutes} Minuten entsperrt.</p>
       <input className="answer-input pin-input" type="password" inputMode="numeric" autoComplete="off" autoFocus maxLength={8} placeholder="PIN" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} />
       {err && <p className="error">{err}</p>}
       <div className="row gap center">

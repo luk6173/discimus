@@ -107,65 +107,10 @@ export function Settings() {
       <header className="page-head">
         <div>
           <h1>Einstellungen</h1>
-          <p className="muted">Stimme und Tempo darf jeder einstellen, der Rest ist für Eltern.</p>
+          <p className="muted">Stimme und Tempo darf jeder einstellen, alles Weitere ist für Eltern.</p>
         </div>
       </header>
 
-      <h2>Wer lernt?</h2>
-      <div className="users">
-        {users.map((u) => (
-          <div key={u.id} className={"card user" + (u.id === current ? " active" : "")}>
-            <button className="user-main" onClick={() => pick(u.id)}>
-              <span className="avatar" style={{ ["--c" as string]: u.color }}>{u.name.charAt(0).toUpperCase()}</span>
-              <strong>{u.name}</strong>
-              {u.isParent && <small className="muted">Elternteil</small>}
-              {u.id === current && <span className="voice-check"><Ic name="check" size={18} stroke={3} /></span>}
-            </button>
-            <button className={"icon-btn" + (u.isParent ? " on" : "")} aria-pressed={u.isParent} aria-label="Elternteil" title={u.isParent ? "Elternteil (Klicken zum Ändern)" : "Als Elternteil markieren"}
-              onClick={async () => { await api.setParentFlag(u.id, !u.isParent); await loadUsers(); }}><Ic name="lock" size={15} /></button>
-            <button className="icon-btn" aria-label="Umbenennen" title="Umbenennen" onClick={() => rename(u)}><Ic name="pencil" size={15} /></button>
-            {users.length > 1 && (
-              <button className="icon-btn" aria-label="Löschen" title="Profil löschen" onClick={() => removeUser(u)}><Ic name="trash" size={15} /></button>
-            )}
-          </div>
-        ))}
-        <form className="card user add" onSubmit={(e) => { e.preventDefault(); addUser(); }}>
-          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Neues Profil …" maxLength={30} />
-          <button className="btn small primary" type="submit" disabled={!newName.trim()}><Ic name="plus" size={15} /> Anlegen</button>
-        </form>
-      </div>
-      <p className="muted small">Das Schloss markiert ein Profil als Elternteil: Es bekommt kein Wochenziel und erscheint nicht im Eltern-Bereich, lernen kann es trotzdem. Die Eltern-PIN schützt unabhängig vom Profil.</p>
-      <p className="muted small">Kein Passwort nötig: Das Profil gilt für dieses Gerät. XP, Streak und Lernfortschritt gehören zum gewählten Profil, die Einheiten und Stimmen sind für alle gleich.</p>
-
-      <ParentGate inline>
-      <h2>Fächer</h2>
-      <p className="muted small">Gewählte Fächer erscheinen links in der Seitenleiste. Es sind alle Fachbereiche des Lehrplans 21 für die 7. Klasse. Bereits angelegte Einheiten gehen beim Abwählen nicht verloren.</p>
-      <div className="subj-grid">
-        {SUBJECT_LIST.map((c) => {
-          const on = s.enabled.includes(c.id);
-          return (
-            <div key={c.id} className={"card subj-card" + (on ? " on" : "")}>
-              <button className="subj-main" onClick={() => toggleSubject(c.id)} aria-pressed={on}>
-                <span className="badge" style={{ ["--c" as string]: c.color }}><Ic name={c.icon} size={18} /></span>
-                <strong>{c.label}</strong>
-                <span className={"subj-check" + (on ? " on" : "")}>{on && <Ic name="check" size={14} stroke={3} />}</span>
-              </button>
-              {on && (
-                <input
-                  className="book-input"
-                  defaultValue={s.books[c.id] ?? ""}
-                  placeholder="Lehrmittel (optional)"
-                  maxLength={80}
-                  onBlur={(e) => e.target.value.trim() !== (s.books[c.id] ?? "") && save({ books: { [c.id]: e.target.value } })}
-                />
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <p className="muted small">Das Lehrmittel ist nur ein Hinweis für die Analyse der Fotos. Die App funktioniert mit jedem Buch gleich.</p>
-
-      </ParentGate>
       <h2>Stimme</h2>
       {s.ttsPending > 0 && (
         <p className="muted small tts-pending">Sprachausgabe wird vorbereitet: noch {s.ttsPending} Texte. Bis dahin dauert das erste Abspielen etwas länger.</p>
@@ -203,7 +148,61 @@ export function Settings() {
         <span className="switch" />
       </label>
     
+      <h2>Weitere Einstellungen</h2>
       <ParentGate inline>
+      <h2>Wer lernt?</h2>
+      <div className="users">
+        {users.map((u) => (
+          <div key={u.id} className={"card user" + (u.id === current ? " active" : "")}>
+            <button className="user-main" onClick={() => pick(u.id)}>
+              <span className="avatar" style={{ ["--c" as string]: u.color }}>{u.name.charAt(0).toUpperCase()}</span>
+              <strong>{u.name}</strong>
+              {u.isParent && <small className="muted">Elternteil</small>}
+              {u.id === current && <span className="voice-check"><Ic name="check" size={18} stroke={3} /></span>}
+            </button>
+            <button className={"icon-btn" + (u.isParent ? " on" : "")} aria-pressed={u.isParent} aria-label="Elternteil" title={u.isParent ? "Elternteil (Klicken zum Ändern)" : "Als Elternteil markieren"}
+              onClick={async () => { await api.setParentFlag(u.id, !u.isParent); await loadUsers(); }}><Ic name="lock" size={15} /></button>
+            <button className="icon-btn" aria-label="Umbenennen" title="Umbenennen" onClick={() => rename(u)}><Ic name="pencil" size={15} /></button>
+            {users.length > 1 && (
+              <button className="icon-btn" aria-label="Löschen" title="Profil löschen" onClick={() => removeUser(u)}><Ic name="trash" size={15} /></button>
+            )}
+          </div>
+        ))}
+        <form className="card user add" onSubmit={(e) => { e.preventDefault(); addUser(); }}>
+          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Neues Profil …" maxLength={30} />
+          <button className="btn small primary" type="submit" disabled={!newName.trim()}><Ic name="plus" size={15} /> Anlegen</button>
+        </form>
+      </div>
+      <p className="muted small">Das Schloss markiert ein Profil als Elternteil: Es bekommt kein Wochenziel und erscheint nicht im Eltern-Bereich, lernen kann es trotzdem. Die Eltern-PIN schützt unabhängig vom Profil.</p>
+      <p className="muted small">Kein Passwort nötig: Das Profil gilt für dieses Gerät. XP, Streak und Lernfortschritt gehören zum gewählten Profil, die Einheiten und Stimmen sind für alle gleich.</p>
+
+      <h2>Fächer</h2>
+      <p className="muted small">Gewählte Fächer erscheinen links in der Seitenleiste. Es sind alle Fachbereiche des Lehrplans 21 für die 7. Klasse. Bereits angelegte Einheiten gehen beim Abwählen nicht verloren.</p>
+      <div className="subj-grid">
+        {SUBJECT_LIST.map((c) => {
+          const on = s.enabled.includes(c.id);
+          return (
+            <div key={c.id} className={"card subj-card" + (on ? " on" : "")}>
+              <button className="subj-main" onClick={() => toggleSubject(c.id)} aria-pressed={on}>
+                <span className="badge" style={{ ["--c" as string]: c.color }}><Ic name={c.icon} size={18} /></span>
+                <strong>{c.label}</strong>
+                <span className={"subj-check" + (on ? " on" : "")}>{on && <Ic name="check" size={14} stroke={3} />}</span>
+              </button>
+              {on && (
+                <input
+                  className="book-input"
+                  defaultValue={s.books[c.id] ?? ""}
+                  placeholder="Lehrmittel (optional)"
+                  maxLength={80}
+                  onBlur={(e) => e.target.value.trim() !== (s.books[c.id] ?? "") && save({ books: { [c.id]: e.target.value } })}
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <p className="muted small">Das Lehrmittel ist nur ein Hinweis für die Analyse der Fotos. Die App funktioniert mit jedem Buch gleich.</p>
+
       <h2>Eltern-PIN</h2>
       <PinSettings />
 
