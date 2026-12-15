@@ -23,7 +23,7 @@ Discimus ist eine Untermarke von [Adjuvo](https://adjuvo.ch).
   damit niemand auf dem Profil einer anderen Person weiterlernt.
 - **Serie und Fortschritt:** Ein Lerntag zählt ab 20 XP (alle Fächer zusammen). Serien-Boni bei 3, 7, 10, 14, 21 und 30 Tagen in Folge
   (einmalig pro Serie) mit Sterne-Animation. Das Fortschritts-Dashboard zeigt Gesamt-XP, Meilensteine, den Verlauf der letzten
-  30 Tage, eine 12-Wochen-Übersicht und die XP je Fach. Optional zählt das Wochenende als Lernpause.
+  30 Tage, eine 12-Wochen-Übersicht und die XP je Fach. Das Wochenende ist standardmässig Lernpause (Samstag und Sonntag unterbrechen die Serie nicht), in den Einstellungen abschaltbar.
 - **Sprachausgabe lokal:** Englisch mit Kokoro, Deutsch, Französisch und Italienisch mit Piper. Läuft im Container,
   ohne dass Texte das Gerät verlassen.
 

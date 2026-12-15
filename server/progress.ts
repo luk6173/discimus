@@ -8,7 +8,8 @@ export const MILESTONES: [days: number, bonus: number][] = [[3, 20], [7, 50], [1
 /** Bonus-XP werden unter diesem „Fach“ gebucht, zählen nicht zum Lerntag und nicht zu den Fächern. */
 const BONUS = "_bonus";
 
-export const weekendPause = () => getSetting("weekend_pause") === "1";
+/** Standard: an. Nur wenn in den Einstellungen ausdrücklich ausgeschaltet („0“), unterbricht das Wochenende die Serie. */
+export const weekendPause = () => getSetting("weekend_pause") !== "0";
 const isWeekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6;
 const parse = (iso: string) => {
   const [y, m, d] = iso.split("-").map(Number);
