@@ -23,6 +23,10 @@ export const userStore = {
   set: (id: number) => localStorage.setItem("adjuvo.user", String(id)),
 };
 
+/** Echtes Serien-Ereignis (Tage, Bonus, Meilenstein). Nicht zu verwechseln mit dem Feld `streak` der Statistik. */
+export const isStreakEvent = (v: unknown): v is StreakEvent =>
+  !!v && typeof v === "object" && typeof (v as StreakEvent).days === "number" && typeof (v as StreakEvent).bonus === "number" && "milestone" in v;
+
 async function req<T>(url: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
   const uid = userStore.get();
@@ -38,8 +42,8 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
   }
   const data = (await res.json()) as T;
   // Neuer Serientag oder Meilenstein: die Oberfläche zeigt die Animation
-  const ev = (data as { streak?: StreakEvent | null })?.streak;
-  if (ev && typeof ev === "object") window.dispatchEvent(new CustomEvent("adjuvo:streak", { detail: ev }));
+  const ev = (data as { streak?: unknown })?.streak;
+  if (!url.startsWith("/api/stats") && isStreakEvent(ev)) window.dispatchEvent(new CustomEvent("adjuvo:streak", { detail: ev }));
   return data;
 }
 
