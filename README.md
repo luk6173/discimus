@@ -8,6 +8,12 @@ Fortschritt pro Kind. Gedacht ist sie für den Einsatz zu Hause, ohne Cloud-Kont
 
 Discimus ist eine Untermarke von [Adjuvo](https://adjuvo.ch).
 
+> **In English:** Discimus is a small, self-hosted learning app for homeschooling, built around the Swiss curriculum
+> (Lehrplan 21). Take a photo of a textbook page and get study units: flashcards, quizzes, matching, word games,
+> dictation with speech output and a maths trainer, motivated by streaks, XP and a weekly goal that parents set per
+> child. Free software (MIT). Photos are sent to the AI provider you configure for analysis and are not stored.
+> You host it yourself; there is no hosted service. The app and its exercises are in German.
+
 ## Was sie kann
 
 - **Fotos zu Lernstoff:** Seiten per Handy-Kamera oder Mediathek hochladen (auch per QR-Code vom Computer aus). Ein KI-Modell liest
@@ -15,8 +21,11 @@ Discimus ist eine Untermarke von [Adjuvo](https://adjuvo.ch).
 - **Fächer nach Lehrplan 21:** Alle Fachbereiche der Sekundarstufe I (Deutsch, Englisch, Französisch, Italienisch, Mathematik,
   Natur und Technik, RZG, WAH, ERG, Gestalten, Musik, Sport, Medien und Informatik, Berufliche Orientierung). Welche
   sichtbar sind, wählt man in den Einstellungen.
-- **Lernmodi:** Karteikarten mit Umdrehen, Multiple Choice, Tippen, Hören, Lückentext, Memory, Richtig/Falsch,
-  Reihenfolge, Übungen (aus dem Stoff erzeugt) und ein **Diktat** mit gesprochenen Satzzeichen und vier Tempostufen.
+- **Lernmodi:** Karteikarten mit Umdrehen, Multiple Choice, **Zuordnen** (Begriffe auf die Erklärung ziehen), Tippen, Hören,
+  Lückentext, **Buchstabensalat**, **Wörter-Raten**, Memory, Richtig/Falsch, Reihenfolge (in Geschichte als Zeitstrahl),
+  **Einfärben** (Fälle und Wortarten im Satz), Übungen (aus dem Stoff erzeugt), ein **Diktat** mit gesprochenen Satzzeichen
+  und vier Tempostufen sowie ein **Rechentrainer** für Mathematik (Aufgaben ohne KI, immer neu). Ein **Lernpfad** pro Einheit
+  führt Schritt für Schritt durch die Modi.
 - **Planung:** Pro Einheit Start und Frist. Der Tagesplan verteilt neue Karten gleichmässig bis zur Frist und fügt
   Wiederholungen nach Leitner-System dazu.
 - **Mehrere Profile ohne Login:** XP, Streak und Lernfortschritt pro Kind. „Wer lernt heute?“ erscheint einmal pro Tag und Gerät,
@@ -24,6 +33,9 @@ Discimus ist eine Untermarke von [Adjuvo](https://adjuvo.ch).
 - **Serie und Fortschritt:** Ein Lerntag zählt ab 20 XP (alle Fächer zusammen). Serien-Boni bei 3, 7, 10, 14, 21 und 30 Tagen in Folge
   (einmalig pro Serie) mit Sterne-Animation. Das Fortschritts-Dashboard zeigt Gesamt-XP, Meilensteine, den Verlauf der letzten
   30 Tage, eine 12-Wochen-Übersicht und die XP je Fach. Das Wochenende ist standardmässig Lernpause (Samstag und Sonntag unterbrechen die Serie nicht), in den Einstellungen abschaltbar.
+- **Wochenziel und Eltern-PIN:** Eltern setzen pro Kind ein Wochenziel in XP und sehen den Verlauf der letzten Wochen. Eine
+  optionale PIN schützt Fächerwahl, Einstellungen, Löschen und den Eltern-Bereich. Kinder dürfen weiterhin lernen, neue Einheiten
+  anlegen sowie Stimme und Tempo einstellen. Die PIN ist ein Schutz vor Versehen, kein Login.
 - **Sprachausgabe lokal:** Englisch mit Kokoro, Deutsch, Französisch und Italienisch mit Piper. Läuft im Container,
   ohne dass Texte das Gerät verlassen.
 
@@ -127,6 +139,14 @@ npm run build
 Aufbau: `server/` (Fastify, SQLite über `node:sqlite`, Sprachausgabe), `src/` (React, eigenes CSS), `shared/`
 (Fächer-Konfiguration, Typen). Ein neues Fach ist ein Eintrag in `shared/subjects.ts`. Mehr zur Technik steht in den
 Kommentaren der jeweiligen Dateien.
+
+## Unterstützen
+
+Discimus ist freie Software und entsteht in der Freizeit. Wer mag, kann die Arbeit über
+[GitHub Sponsors](https://github.com/sponsors/rastamate) unterstützen. Das ist freiwillig und ohne Gegenleistung oder
+Support-Anspruch. Heute betreibst du Discimus selbst; es gibt keinen gehosteten Dienst.
+
+*Support is voluntary, with no support contract or entitlement. You host Discimus yourself; there is no hosted service.*
 
 ## Lizenz
 
