@@ -77,6 +77,7 @@ Beispiele für `LLM_BASE_URL` (Modellnamen und Preise findest du beim Anbieter; 
 | OpenAI | `https://api.openai.com/v1` |
 | Google Gemini (OpenAI-kompatibler Zugang) | `https://generativelanguage.googleapis.com/v1beta/openai` |
 | Mistral | `https://api.mistral.ai/v1` |
+| Anthropic (Claude, OpenAI-kompatibler Zugang) | `https://api.anthropic.com/v1`, dazu `LLM_JSON_MODE=off` (die Schnittstelle ignoriert `response_format`); `temperature` wird bei Anthropic nicht gesendet |
 | OpenRouter (viele Modelle über einen Zugang) | `https://openrouter.ai/api/v1` |
 | Lokal mit Ollama oder LM Studio | `http://host.docker.internal:11434/v1` (Ollama), ein Vision-Modell nötig |
 

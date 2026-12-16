@@ -35,10 +35,11 @@ export async function complete(messages: Message[], o: { vision?: boolean; tempe
   if (!c.key && !c.local) throw new Error("LLM_API_KEY fehlt (siehe .env.example)");
   const body: Record<string, unknown> = {
     model: o.vision ? c.visionModel : c.model,
-    temperature: o.temperature,
     max_tokens: o.maxTokens,
     messages,
   };
+  // Anthropic lehnt `temperature` bei neueren Modellen ab (HTTP 400, "temperature is deprecated for this model").
+  if (!/(^|\.)anthropic\.com$/.test(new URL(c.base).hostname)) body.temperature = o.temperature;
   if (c.jsonMode) body.response_format = { type: "json_object" };
   // DeepSeek denkt sonst vor der Antwort; bei dichten Seiten frisst das max_tokens und der Inhalt bleibt leer.
   // Andere Anbieter kennen den Parameter nicht und lehnen ihn teils ab.
